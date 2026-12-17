@@ -1,0 +1,3926 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHESS DEFENSE v2.0</title>
+  <style>
+    :root[data-theme="dark"] {
+      --bg: #08111f;
+      --bg-elev: #0f1c31;
+      --panel: #13233d;
+      --panel-2: #192d4d;
+      --border: rgba(116, 169, 255, 0.22);
+      --text: #eef4ff;
+      --text-muted: #94a9cb;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --btn-text: #ffffff;
+    }
+    :root[data-theme="white"] {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+      --btn-text: #ffffff;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+    input, select, textarea {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px;
+    }
+    button {
+      font-size: 14px; font-weight: 600;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; cursor: pointer;
+      background: var(--panel-2); color: var(--text);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: var(--btn-text); border-color: transparent; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: transparent; }
+    .btn-danger { background: var(--danger); color: #fff; border-color: transparent; }
+    .btn-warn { background: var(--warn); color: #0f172a; border-color: transparent; }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+
+    .screen { display: none; min-height: 100vh; width: 100%; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* Main Menu */
+    #screen-menu {
+      align-items: center; justify-content: center; padding: 24px; position: relative;
+      background: radial-gradient(circle at top, var(--accent-soft), transparent 55%), var(--bg);
+    }
+    .menu-card {
+      width: 100%; max-width: 520px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 20px;
+      padding: 36px 28px; box-shadow: var(--shadow); text-align: center;
+    }
+    .brand-icon { font-size: 48px; line-height: 1; margin-bottom: 10px; }
+    .brand-title { font-size: 32px; font-weight: 800; letter-spacing: 2px; margin: 0 0 6px; }
+    .brand-sub { color: var(--text-muted); margin: 0 0 28px; font-size: 14px; }
+    .menu-buttons { display: flex; flex-direction: column; gap: 12px; }
+    .menu-buttons button { padding: 14px 18px; font-size: 15px; border-radius: 12px; }
+    .dev-corner-btn {
+      position: fixed; right: 12px; bottom: 10px; z-index: 40;
+      padding: 4px 8px; font-size: 11px; opacity: 0.35; border-radius: 6px;
+    }
+    .dev-corner-btn:hover { opacity: 0.9; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 18px; background: var(--bg-elev);
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border);
+      font-size: 13px; font-weight: 700;
+    }
+
+    /* World Map */
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 18px; }
+    .level-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 14px; margin-top: 16px;
+    }
+    .level-node {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; text-align: left;
+      display: flex; flex-direction: column; gap: 5px;
+      box-shadow: var(--shadow);
+    }
+    .level-node.locked { opacity: 0.5; cursor: not-allowed; }
+    .level-node.completed { border-color: var(--success); }
+    .level-node.checkpoint { border-width: 2px; border-color: var(--warn); }
+    .level-badge {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      color: var(--accent); letter-spacing: 0.5px;
+    }
+    .level-node.completed .level-badge { color: var(--success); }
+    .level-node.checkpoint .level-badge { color: var(--warn); }
+    .stars-row { font-size: 14px; color: var(--warn); letter-spacing: 1px; }
+
+    /* Game Layout */
+    .game-layout {
+      flex: 1; display: grid; grid-template-columns: 1fr 320px;
+      gap: 16px; padding: 16px; max-width: 1380px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      .game-layout { grid-template-columns: 1fr; }
+    }
+    .board-column { display: flex; flex-direction: column; gap: 10px; }
+    .tutorial-banner {
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      border-radius: 12px; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13px;
+    }
+    .challenge-bar {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px;
+    }
+    .challenge-chip {
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .challenge-chip.met { border-color: var(--success); color: var(--success); font-weight: 700; }
+
+    .board-wrap {
+      display: flex; align-items: center; justify-content: center;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px; box-shadow: var(--shadow);
+      min-height: 360px; overflow: hidden;
+    }
+    canvas#gameCanvas {
+      width: 100%; max-width: 740px; aspect-ratio: 10 / 7;
+      border-radius: 10px; touch-action: none; display: block;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 12px; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; box-shadow: var(--shadow);
+    }
+    .panel h3 {
+      margin: 0 0 10px; font-size: 13px; text-transform: uppercase;
+      letter-spacing: 0.8px; color: var(--text-muted);
+    }
+
+    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .shop-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 10px 6px; border-radius: 10px; text-align: center;
+    }
+    .shop-item.selected { background: var(--accent-soft); border-color: var(--accent); }
+    .shop-icon { font-size: 26px; line-height: 1.1; }
+    .shop-name { font-size: 12px; font-weight: 700; }
+    .shop-cost { font-size: 11px; color: var(--warn); font-weight: 700; }
+
+    .inspector-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      font-size: 12px; color: var(--text-muted); margin-bottom: 10px;
+    }
+    .inspector-stats strong { color: var(--text); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-row button { flex: 1; padding: 8px 10px; font-size: 12px; }
+
+    /* Dev Editor Layout */
+    .dev-layout {
+      flex: 1; display: grid; grid-template-columns: 280px 1fr 300px;
+      gap: 14px; padding: 14px; max-width: 1480px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 1120px) {
+      .dev-layout { grid-template-columns: 1fr; }
+    }
+    .dev-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; font-size: 12px; color: var(--text-muted); }
+    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .tool-btn.active { background: var(--accent); color: var(--btn-text); border-color: transparent; }
+    .editor-canvas-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center;
+      overflow: auto; min-height: 420px;
+    }
+    canvas#devCanvas {
+      border-radius: 8px; touch-action: none; background: #1e293b;
+      max-width: 100%;
+    }
+    .val-list { font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .val-ok { color: var(--success); font-weight: 700; }
+    .val-err { color: var(--danger); font-weight: 600; }
+    .val-warn { color: var(--warn); font-weight: 600; }
+
+    /* Settings & Stats */
+    .card-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
+    }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .stat-box {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; box-shadow: var(--shadow);
+    }
+    .stat-val { font-size: 28px; font-weight: 800; color: var(--accent); margin-top: 4px; }
+    .stat-lbl { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 9, 20, 0.72);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 100; backdrop-filter: blur(4px);
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 24px; box-shadow: var(--shadow);
+    }
+    .dialog-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .portrait {
+      width: 60px; height: 60px; border-radius: 14px;
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      display: flex; align-items: center; justify-content: center; font-size: 34px;
+    }
+    .dialog-text { font-size: 15px; line-height: 1.55; margin: 0 0 18px; min-height: 60px; }
+    .unlock-banner {
+      background: var(--accent-soft); border: 1px solid var(--accent);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 16px;
+      font-size: 13px; font-weight: 700;
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: var(--panel); color: var(--text); border: 1px solid var(--accent);
+      padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow);
+      font-size: 13px; font-weight: 600; z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+  
+    /* Localization Editor (Dev-Only) */
+    .dev-mode-tabs { display: inline-flex; gap: 6px; margin-left: 8px; }
+    .dev-mode-tab { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .dev-mode-tab.active { background: var(--accent); color: var(--btn-text); border-color: transparent; }
+    .loc-layout {
+      flex: 1; display: grid; grid-template-columns: 290px 1fr;
+      gap: 14px; padding: 14px; max-width: 1480px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 980px) { .loc-layout { grid-template-columns: 1fr; } }
+    .loc-lang-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); margin-bottom: 6px; font-size: 12px;
+    }
+    .loc-lang-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .loc-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+    }
+    .loc-toolbar input[type="text"] { flex: 1; min-width: 180px; }
+    .loc-table-wrap {
+      overflow: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 10px;
+    }
+    .loc-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .loc-table th, .loc-table td {
+      padding: 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top;
+    }
+    .loc-table th {
+      position: sticky; top: 0; background: var(--panel-2); color: var(--text-muted);
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; z-index: 2;
+    }
+    .loc-table td input, .loc-table td textarea {
+      width: 100%; min-width: 160px; font-size: 12px; padding: 6px 8px; resize: vertical;
+    }
+    .loc-badge-missing {
+      display: inline-block; padding: 2px 6px; border-radius: 999px;
+      background: rgba(239, 68, 68, 0.18); color: var(--danger);
+      font-size: 10px; font-weight: 700; margin-top: 4px;
+    }
+    .loc-badge-cat {
+      display: inline-block; padding: 2px 6px; border-radius: 6px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 10px; font-weight: 700;
+    }
+    .loc-add-grid {
+      display: grid; grid-template-columns: 1fr 140px 1fr 1fr auto; gap: 8px; align-items: end;
+    }
+    @media (max-width: 1120px) { .loc-add-grid { grid-template-columns: 1fr 1fr; } }
+
+  
+    /* Level Editor Tabs: Wellen & Verfügbare Figuren */
+    .lvl-editor-layout {
+      flex: 1; display: grid; grid-template-columns: 320px 1fr;
+      gap: 14px; padding: 14px; max-width: 1480px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 980px) { .lvl-editor-layout { grid-template-columns: 1fr; } }
+    .wave-list-item {
+      display: flex; flex-direction: column; gap: 4px;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); margin-bottom: 8px; cursor: pointer; font-size: 12px;
+    }
+    .wave-list-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .wave-list-item.disabled { opacity: 0.55; }
+    .wave-list-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .wave-comp-row {
+      display: grid; grid-template-columns: 1.4fr 90px 110px 110px auto;
+      gap: 8px; align-items: center; padding: 8px; border-radius: 8px;
+      background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px;
+    }
+    @media (max-width: 980px) { .wave-comp-row { grid-template-columns: 1fr 1fr; } }
+    .unit-toggle-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
+    }
+    .unit-toggle-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .unit-toggle-card.enabled { border-color: var(--success); }
+    .unit-toggle-card.disabled { opacity: 0.65; }
+
+  
+    /* Dialogeditor (Dev-Only) */
+    .dlg-editor-layout {
+      flex: 1; display: grid; grid-template-columns: 310px 1fr;
+      gap: 14px; padding: 14px; max-width: 1480px; width: 100%; margin: 0 auto;
+    }
+    @media (max-width: 980px) { .dlg-editor-layout { grid-template-columns: 1fr; } }
+    .dlg-subtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .dlg-subtab { flex: 1; padding: 6px 8px; font-size: 12px; border-radius: 8px; }
+    .dlg-subtab.active { background: var(--accent); color: var(--btn-text); border-color: transparent; }
+    .dlg-list-item {
+      display: flex; flex-direction: column; gap: 4px;
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); margin-bottom: 8px; cursor: pointer; font-size: 12px;
+    }
+    .dlg-list-item.active { border-color: var(--accent); background: var(--accent-soft); }
+    .dlg-list-item.disabled { opacity: 0.55; }
+    .dlg-line-card {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .dlg-line-top {
+      display: grid; grid-template-columns: 1fr 90px auto; gap: 8px; align-items: center;
+    }
+    .dlg-char-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; margin-bottom: 8px;
+    }
+    .kingdom-pill {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.4px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- HAUPTMENÜ -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-card">
+      <div class="brand-icon">♔</div>
+      <h1 class="brand-title">CHESS DEFENSE</h1>
+      <p class="brand-sub">Strategisches 2D-Tower-Defense auf dem Schachbrett</p>
+      <div class="menu-buttons">
+        <button id="btn-menu-story" class="btn-primary">Story-Modus (20 Level)</button>
+        <button id="btn-menu-endless">Endlos-Modus</button>
+        <button id="btn-menu-continue">Fortsetzen</button>
+        <button id="btn-menu-stats">Statistiken</button>
+        <button id="btn-menu-settings">Einstellungen</button>
+      </div>
+    </div>
+    <button id="btn-open-dev" class="dev-corner-btn" title="Developer">v2.0</button>
+  </section>
+
+  <!-- WELTKARTE -->
+  <section id="screen-map" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-map-back">← Hauptmenü</button>
+        <strong>Welt 1: Die Schlacht der 64 Felder</strong>
+      </div>
+      <div class="topbar-right">
+        <span class="pill" id="map-progress-pill">0 / 20</span>
+        <span class="pill" id="map-stars-pill">★ 0 / 60</span>
+      </div>
+    </div>
+    <div class="container">
+      <p style="color:var(--text-muted);margin-top:0;">Wähle ein freigeschaltetes Level. In Welle 1 jedes Levels erscheinen ausschließlich Bauern.</p>
+      <div id="level-grid" class="level-grid"></div>
+    </div>
+  </section>
+
+  <!-- SPIELANSICHT -->
+  <section id="screen-game" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-game-pause">⏸ Pause</button>
+        <span class="pill" id="hud-level">Level 1</span>
+        <span class="pill" id="hud-wave">Welle 1 / 4</span>
+      </div>
+      <div class="topbar-right">
+        <span class="pill">💰 <span id="hud-gold">100</span></span>
+        <span class="pill">❤️ <span id="hud-lives">20</span></span>
+        <span class="pill" id="hud-phase">Vorbereitung</span>
+      </div>
+    </div>
+
+    <div class="game-layout">
+      <div class="board-column">
+        <div id="tutorial-banner" class="tutorial-banner" style="display:none;">
+          <span id="tutorial-text"></span>
+          <button id="btn-tutorial-dismiss" class="btn-sm">Ausblenden</button>
+        </div>
+
+        <div id="challenge-bar" class="challenge-bar"></div>
+
+        <div class="board-wrap">
+          <canvas id="gameCanvas" width="700" height="490"></canvas>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Figuren-Shop</h3>
+          <div id="shop-grid" class="shop-grid"></div>
+          <p style="font-size:12px;color:var(--text-muted);margin:10px 0 0;">
+            Wähle eine Figur und tippe auf ein freies Feld abseits der Route.
+          </p>
+        </div>
+
+        <div class="panel" id="inspector-panel" style="display:none;">
+          <h3 id="insp-title">Figur</h3>
+          <div class="inspector-stats">
+            <div>Stufe: <strong id="insp-level">1</strong></div>
+            <div>Schaden: <strong id="insp-dmg">0</strong></div>
+            <div>Reichweite: <strong id="insp-range">0</strong></div>
+            <div>Tempo: <strong id="insp-rate">0</strong></div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-insp-upgrade" class="btn-primary">Upgrade</button>
+            <button id="btn-insp-move">Bewegen</button>
+            <button id="btn-insp-sell" class="btn-danger">Verkaufen</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <button id="btn-start-wave" class="btn-success" style="width:100%;padding:14px;font-size:15px;">
+            ▶ Welle starten
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- DEVELOPER DASHBOARD & MAP EDITOR -->
+  <section id="screen-dev" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-dev-exit" class="btn-danger btn-sm">Dev-Modus verlassen</button>
+        <strong>Developer Dashboard</strong>
+        <div class="dev-mode-tabs">
+          <button id="btn-dev-tab-map" class="dev-mode-tab active">Map Editor</button>
+          <button id="btn-dev-tab-waves" class="dev-mode-tab">Wellen</button>
+          <button id="btn-dev-tab-units" class="dev-mode-tab">Verfügbare Figuren</button>
+          <button id="btn-dev-tab-dlg" class="dev-mode-tab">Dialogeditor</button>
+          <button id="btn-dev-tab-loc" class="dev-mode-tab">Lokalisierung</button>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-dev-undo" class="btn-sm">Rückgängig</button>
+        <button id="btn-dev-save-map" class="btn-primary btn-sm">Speichern</button>
+        <button id="btn-dev-assign-level" class="btn-warn btn-sm">Level zuweisen</button>
+        <button id="btn-dev-test-play" class="btn-success btn-sm">▶ Testmodus</button>
+      </div>
+    </div>
+
+    <div class="dev-layout">
+      <!-- Links: Level- & Map-Verwaltung -->
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Level & Map</h3>
+          <div class="dev-field">
+            <label for="dev-level-select">Story-Level (1–20)</label>
+            <select id="dev-level-select"></select>
+          </div>
+          <div class="dev-field">
+            <label for="dev-map-name">Map-Name</label>
+            <input id="dev-map-name" type="text" />
+          </div>
+          <div class="dev-field">
+            <label for="dev-map-type">Map-Typ</label>
+            <select id="dev-map-type">
+              <option value="A">Typ A – Gerade Route</option>
+              <option value="B">Typ B – Serpentinen</option>
+              <option value="C">Typ C – Engstellen</option>
+              <option value="D">Typ D – Lange Schusslinien</option>
+              <option value="E">Typ E – Verzweigungen</option>
+              <option value="F">Typ F – Schleifen</option>
+              <option value="G">Typ G – Komplexes Schlachtfeld</option>
+              <option value="H">Typ H – Boss-Arena</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="dev-field">
+              <label for="dev-grid-cols">Spalten (8–14)</label>
+              <input id="dev-grid-cols" type="number" min="8" max="14" value="10" />
+            </div>
+            <div class="dev-field">
+              <label for="dev-grid-rows">Reihen (6–10)</label>
+              <input id="dev-grid-rows" type="number" min="6" max="10" value="7" />
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:4px;">
+            <button id="btn-dev-new-map" class="btn-sm">Neu</button>
+            <button id="btn-dev-dup-map" class="btn-sm">Duplizieren</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button id="btn-dev-reset-map" class="btn-sm">Reset</button>
+            <button id="btn-dev-discard-map" class="btn-sm">Verwerfen</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Export & Import (JSON)</h3>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button id="btn-dev-export" class="btn-sm">Exportieren</button>
+            <button id="btn-dev-import" class="btn-sm btn-primary">Importieren</button>
+          </div>
+          <textarea id="dev-json-io" rows="6" style="width:100%;font-size:11px;" placeholder='{"name":"Custom","cols":10,"rows":7,"path":[[0,1],[1,1]]}'></textarea>
+        </div>
+      </aside>
+
+      <!-- Mitte: Editor-Spielfeld -->
+      <div class="editor-canvas-box">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;justify-content:space-between;">
+          <span id="dev-coord-readout" style="font-size:12px;color:var(--text-muted);">Koordinate: -</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button id="btn-dev-zoom-out" class="btn-sm">-</button>
+            <span id="dev-zoom-label" style="font-size:12px;min-width:44px;text-align:center;">100%</span>
+            <button id="btn-dev-zoom-in" class="btn-sm">+</button>
+            <button id="btn-dev-zoom-reset" class="btn-sm">1:1</button>
+          </div>
+        </div>
+        <canvas id="devCanvas" width="700" height="490"></canvas>
+      </div>
+
+      <!-- Rechts: Werkzeuge & Validierung -->
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Werkzeuge</h3>
+          <div class="tool-grid">
+            <button class="tool-btn active" data-tool="waypoint">Wegpunkt</button>
+            <button class="tool-btn" data-tool="start">Startpunkt</button>
+            <button class="tool-btn" data-tool="end">Endpunkt</button>
+            <button class="tool-btn" data-tool="obstacle">Hindernis</button>
+            <button class="tool-btn" data-tool="free">Freies Feld</button>
+            <button class="tool-btn" data-tool="erase">Löschen</button>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);margin:0;">
+            Klicke oder ziehe auf dem Raster, um Route und Hindernisse zu bearbeiten.
+          </p>
+        </div>
+
+        <div class="panel">
+          <h3>Map-Validierung</h3>
+          <div id="dev-validation-list" class="val-list"></div>
+        </div>
+      </aside>
+    </div>
+  
+
+    <!-- WELLENEDITOR (im Dev-Menü) -->
+    <div id="dev-waves-view" class="lvl-editor-layout" style="display:none;">
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Wellenübersicht</h3>
+          <div id="wave-editor-lvl-info" style="font-size:12px;color:var(--text-muted);margin-bottom:8px;"></div>
+          <div id="wave-list-container" style="max-height:420px;overflow:auto;"></div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button id="btn-wave-add" class="btn-primary btn-sm">+ Neue Welle</button>
+            <button id="btn-wave-reset-default" class="btn-sm">Standard laden</button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="panel" id="wave-detail-panel" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h3 id="wave-detail-title" style="margin:0;">Welle bearbeiten</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btn-wave-up" class="btn-sm" title="Nach oben">↑</button>
+            <button id="btn-wave-down" class="btn-sm" title="Nach unten">↓</button>
+            <button id="btn-wave-dup" class="btn-sm">Duplizieren</button>
+            <button id="btn-wave-toggle-active" class="btn-sm btn-warn">Deaktivieren</button>
+            <button id="btn-wave-delete" class="btn-sm btn-danger">Löschen</button>
+          </div>
+        </div>
+
+        <div id="wave-detail-empty" style="color:var(--text-muted);font-size:13px;display:none;">
+          Wähle links eine Welle aus oder erstelle eine neue Welle.
+        </div>
+
+        <div id="wave-detail-form">
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div class="dev-field" style="margin:0;">
+              <label for="wave-input-name">Wellenname / Beschreibung</label>
+              <input id="wave-input-name" type="text" placeholder="z.B. Bauern-Vorhut" />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="wave-input-delay">Wartezeit bis Beginn (Sek.)</label>
+              <input id="wave-input-delay" type="number" min="0" max="60" step="0.5" value="0" />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="wave-input-interval">Abstand zwischen Gegnern (Sek.)</label>
+              <input id="wave-input-interval" type="number" min="0.15" max="10" step="0.05" value="0.9" />
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <h3 style="margin:0;">Gegner-Zusammensetzung</h3>
+              <button id="btn-wave-add-group" class="btn-primary btn-sm">+ Gegnertyp hinzufügen</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1.4fr 90px 110px 110px auto;gap:8px;font-size:11px;color:var(--text-muted);padding:0 8px 4px;">
+              <span>Gegnertyp</span>
+              <span>Anzahl</span>
+              <span>HP-Faktor</span>
+              <span>Speed-Faktor</span>
+              <span></span>
+            </div>
+            <div id="wave-groups-container"></div>
+          </div>
+          <p style="font-size:11px;color:var(--text-muted);margin:8px 0 0;">
+            Hinweis: Änderungen werden mit dem oberen Button <strong>„Speichern“</strong> oder <strong>„Level zuweisen“</strong> dauerhaft in den Leveldaten gesichert.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- VERFÜGBARE FIGUREN (im Dev-Menü) -->
+    <div id="dev-units-view" class="container" style="display:none;max-width:1200px;">
+      <div class="panel">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <h3 style="margin:0;">Verfügbare Figuren für <span id="units-editor-lvl-label">Level 1</span></h3>
+            <p style="font-size:12px;color:var(--text-muted);margin:4px 0 0;">
+              Lege fest, welche bereits im Spiel implementierten Figuren in diesem Level im Shop auswählbar sind. Bestehende Kosten und Upgrades bleiben unverändert.
+            </p>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-units-enable-all" class="btn-sm">Alle aktivieren</button>
+            <button id="btn-units-reset-default" class="btn-sm">Standard für Level</button>
+          </div>
+        </div>
+        <div id="unit-toggle-grid" class="unit-toggle-grid"></div>
+      </div>
+    </div>
+
+
+    <!-- DIALOGEDITOR (nur im Dev-Menü) -->
+    <div id="dev-dlg-view" class="dlg-editor-layout" style="display:none;">
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="dlg-subtabs">
+            <button id="btn-dlg-sub-dialogs" class="dlg-subtab active">Dialoge</button>
+            <button id="btn-dlg-sub-chars" class="dlg-subtab">Charaktere</button>
+          </div>
+
+          <!-- Sub-Panel: Dialogliste -->
+          <div id="dlg-sidebar-dialogs">
+            <div class="dev-field" style="margin-bottom:6px;">
+              <input id="dlg-search" type="text" placeholder="Titel, ID oder Text suchen..." />
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
+              <select id="dlg-filter-kingdom">
+                <option value="ALL">Alle Welten</option>
+                <option value="ignis">Ignis</option>
+                <option value="nexus">Nexus</option>
+                <option value="verdant">Verdant</option>
+                <option value="frostheim">Frostheim</option>
+                <option value="astralis">Astralis</option>
+              </select>
+              <select id="dlg-filter-level">
+                <option value="ALL">Alle Level</option>
+              </select>
+            </div>
+            <div id="dlg-list-container" style="max-height:360px;overflow:auto;"></div>
+            <div class="btn-row" style="margin-top:8px;">
+              <button id="btn-dlg-create" class="btn-primary btn-sm">+ Neuer Dialog</button>
+              <button id="btn-dlg-save-all" class="btn-success btn-sm">Speichern</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px;">
+              <button id="btn-dlg-export" class="btn-sm">Export JSON</button>
+              <button id="btn-dlg-import" class="btn-sm btn-primary">Import JSON</button>
+            </div>
+            <textarea id="dlg-json-io" rows="3" style="width:100%;font-size:11px;margin-top:6px;" placeholder='{"characters":[...],"dialogs":[...]}'></textarea>
+          </div>
+
+          <!-- Sub-Panel: Charakter-Erstellung -->
+          <div id="dlg-sidebar-chars" style="display:none;">
+            <div class="dev-field">
+              <label for="char-new-name">Charaktername</label>
+              <input id="char-new-name" type="text" placeholder="z.B. Nullkönig" />
+            </div>
+            <div class="dev-field">
+              <label for="char-new-portrait">Porträt (Emoji / Symbol)</label>
+              <input id="char-new-portrait" type="text" maxlength="4" placeholder="♚" />
+            </div>
+            <button id="btn-char-add" class="btn-primary btn-sm" style="width:100%;margin-bottom:8px;">+ Charakter erstellen</button>
+            <button id="btn-char-save-all" class="btn-success btn-sm" style="width:100%;">Änderungen speichern</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Rechte Hauptansicht -->
+      <div class="panel" id="dlg-main-dialogs" style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <h3 id="dlg-editor-title" style="margin:0;">Dialog bearbeiten</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btn-dlg-preview" class="btn-primary btn-sm">▶ Vorschau</button>
+            <button id="btn-dlg-dup" class="btn-sm">Duplizieren</button>
+            <button id="btn-dlg-toggle-active" class="btn-sm btn-warn">Deaktivieren</button>
+            <button id="btn-dlg-delete" class="btn-sm btn-danger">Löschen</button>
+          </div>
+        </div>
+
+        <div id="dlg-editor-empty" style="color:var(--text-muted);font-size:13px;display:none;">
+          Wähle links einen Dialog aus oder erstelle einen neuen Dialog.
+        </div>
+
+        <div id="dlg-editor-form">
+          <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-bottom:10px;">
+            <div class="dev-field" style="margin:0;">
+              <label for="dlg-input-id">Dialog-ID (eindeutig)</label>
+              <input id="dlg-input-id" type="text" />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="dlg-input-title">Dialogtitel</label>
+              <input id="dlg-input-title" type="text" />
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 110px 1fr;gap:10px;margin-bottom:12px;">
+            <div class="dev-field" style="margin:0;">
+              <label for="dlg-input-kingdom">Königreich</label>
+              <select id="dlg-input-kingdom">
+                <option value="ignis">Welt 1: Ignis</option>
+                <option value="nexus">Welt 2: Nexus</option>
+                <option value="verdant">Welt 3: Verdant</option>
+                <option value="frostheim">Welt 4: Frostheim</option>
+                <option value="astralis">Welt 5: Astralis</option>
+              </select>
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="dlg-input-level">Level (1–20)</label>
+              <input id="dlg-input-level" type="number" min="1" max="20" value="1" />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="dlg-input-trigger">Aktivierungsbedingung</label>
+              <select id="dlg-input-trigger">
+                <option value="before_level">Vor dem Level</option>
+                <option value="after_level">Nach Abschluss des Levels</option>
+                <option value="enter_kingdom">Erstmaliges Betreten des Königreichs</option>
+                <option value="story_event">Storyereignis (manuell / Event)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <h3 style="margin:0;">Dialogzeilen</h3>
+              <button id="btn-dlg-add-line" class="btn-primary btn-sm">+ Zeile hinzufügen</button>
+            </div>
+            <div id="dlg-lines-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechte Hauptansicht: Charakterverwaltung -->
+      <div class="panel" id="dlg-main-chars" style="display:none;flex-direction:column;gap:10px;">
+        <h3 style="margin:0;">Zentrale Charakterverwaltung</h3>
+        <p style="font-size:12px;color:var(--text-muted);margin:0;">
+          Charaktere können in beliebig vielen Dialogen wiederverwendet werden. Löschen ist nur möglich, wenn der Charakter in keinem Dialog mehr genutzt wird.
+        </p>
+        <div id="char-list-container"></div>
+      </div>
+    </div>
+
+    <!-- LOKALISIERUNGSEDITOR (nur im Dev-Menü) -->
+    <div id="dev-loc-view" class="loc-layout" style="display:none;">
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>Sprachverwaltung</h3>
+          <div id="loc-lang-list"></div>
+          <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px;">
+            <div class="dev-field">
+              <label for="loc-new-lang-code">Sprachcode (z.B. en, fr, es)</label>
+              <input id="loc-new-lang-code" type="text" maxlength="10" placeholder="en" />
+            </div>
+            <div class="dev-field">
+              <label for="loc-new-lang-name">Sprachname</label>
+              <input id="loc-new-lang-name" type="text" placeholder="English" />
+            </div>
+            <button id="btn-loc-add-lang" class="btn-primary btn-sm" style="width:100%;">+ Sprache hinzufügen</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Status & Speicherung</h3>
+          <div id="loc-stats" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></div>
+          <div class="btn-row" style="margin-bottom:6px;">
+            <button id="btn-loc-save" class="btn-success btn-sm">Speichern</button>
+            <button id="btn-loc-reset" class="btn-warn btn-sm">Zurücksetzen</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-loc-export" class="btn-sm">Export JSON</button>
+            <button id="btn-loc-import" class="btn-sm btn-primary">Import JSON</button>
+          </div>
+          <textarea id="loc-json-io" rows="4" style="width:100%;font-size:11px;margin-top:8px;" placeholder='{"activeLang":"de","languages":{...},"entries":[...]}'></textarea>
+        </div>
+      </aside>
+
+      <div class="panel" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="loc-toolbar">
+          <input id="loc-search" type="text" placeholder="Nach Schlüssel, deutschem Text oder Übersetzung suchen..." />
+          <select id="loc-cat-filter">
+            <option value="ALL">Alle Kategorien</option>
+          </select>
+          <label style="font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input id="loc-only-missing" type="checkbox" /> Nur fehlende
+          </label>
+        </div>
+
+        <div class="loc-table-wrap">
+          <table class="loc-table">
+            <thead>
+              <tr>
+                <th style="width:20%;">Schlüssel & Kategorie</th>
+                <th style="width:32%;">Deutscher Referenztext (de)</th>
+                <th style="width:38%;" id="loc-col-target-lang">Übersetzung</th>
+                <th style="width:10%;">Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="loc-table-body"></tbody>
+          </table>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:10px;">
+          <h3 style="margin-bottom:8px;">Neuen Übersetzungseintrag hinzufügen</h3>
+          <div class="loc-add-grid">
+            <div class="dev-field" style="margin:0;">
+              <label for="loc-add-key">Schlüssel</label>
+              <input id="loc-add-key" type="text" placeholder="menu.new_key" />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="loc-add-cat">Kategorie</label>
+              <select id="loc-add-cat">
+                <option value="Hauptmenü">Hauptmenü</option>
+                <option value="Story">Story</option>
+                <option value="Levelauswahl">Levelauswahl</option>
+                <option value="Königreiche">Königreiche</option>
+                <option value="Figuren">Figuren</option>
+                <option value="Gegner">Gegner</option>
+                <option value="Upgrades">Upgrades</option>
+                <option value="Einstellungen">Einstellungen</option>
+                <option value="Tutorial">Tutorial</option>
+                <option value="Spielende">Spielende</option>
+                <option value="Dialoge">Dialoge</option>
+                <option value="Hinweise">Hinweise</option>
+              </select>
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="loc-add-de">Deutscher Referenztext</label>
+              <input id="loc-add-de" type="text" placeholder="Text auf Deutsch..." />
+            </div>
+            <div class="dev-field" style="margin:0;">
+              <label for="loc-add-tr">Übersetzung (aktuelle Sprache)</label>
+              <input id="loc-add-tr" type="text" placeholder="Optional..." />
+            </div>
+            <button id="btn-loc-add-entry" class="btn-primary btn-sm">+ Hinzufügen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- EINSTELLUNGEN -->
+  <section id="screen-settings" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-settings-back">← Zurück</button>
+        <strong>Einstellungen</strong>
+      </div>
+    </div>
+    <div class="container">
+      <div class="card-grid">
+        <div class="panel">
+          <h3>Darstellung</h3>
+          <div class="setting-row">
+            <span>Theme</span>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-theme-dark" class="btn-sm">Blue Dark Mode</button>
+              <button id="btn-theme-white" class="btn-sm">White Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Fraktionen</h3>
+          <div class="setting-row">
+            <span>Verteidiger</span>
+            <div style="display:flex;gap:8px;">
+              <button id="btn-faction-white" class="btn-sm">Weiß</button>
+              <button id="btn-faction-black" class="btn-sm">Schwarz</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Audio</h3>
+          <div class="setting-row">
+            <span>Musik</span>
+            <button id="btn-toggle-music" class="btn-sm">An</button>
+          </div>
+          <div class="setting-row">
+            <span>Musiklautstärke</span>
+            <input type="range" id="vol-music" min="0" max="1" step="0.05" />
+          </div>
+          <div class="setting-row">
+            <span>Soundeffekte</span>
+            <button id="btn-toggle-sfx" class="btn-sm">An</button>
+          </div>
+          <div class="setting-row">
+            <span>SFX-Lautstärke</span>
+            <input type="range" id="vol-sfx" min="0" max="1" step="0.05" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATISTIKEN -->
+  <section id="screen-stats" class="screen">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btn-stats-back">← Zurück</button>
+        <strong>Statistiken</strong>
+      </div>
+    </div>
+    <div class="container">
+      <div id="stats-grid" class="card-grid"></div>
+    </div>
+  </section>
+
+  <!-- DEV PASSWORT MODAL -->
+  <div id="modal-dev-auth" class="modal-backdrop">
+    <div class="modal" style="max-width:380px;">
+      <h2 style="margin-top:0;">Developer-Zugang</h2>
+      <p style="font-size:13px;color:var(--text-muted);">Bitte Entwickler-Passwort eingeben.</p>
+      <div class="dev-field">
+        <input id="input-dev-pass" type="password" placeholder="Passwort..." />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="btn-dev-cancel">Abbrechen</button>
+        <button id="btn-dev-login" class="btn-primary">Öffnen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIALOG MODAL -->
+  <div id="modal-dialog" class="modal-backdrop">
+    <div class="modal">
+      <div class="dialog-header">
+        <div class="portrait" id="dlg-portrait">♔</div>
+        <div>
+          <div style="font-size:12px;color:var(--accent);font-weight:700;">Story</div>
+          <h2 style="margin:2px 0 0;font-size:20px;" id="dlg-name">König</h2>
+        </div>
+      </div>
+      <div id="dlg-unlock" class="unlock-banner" style="display:none;"></div>
+      <p class="dialog-text" id="dlg-text"></p>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button id="btn-dlg-skip">Überspringen</button>
+        <button id="btn-dlg-next" class="btn-primary">Weiter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE MODAL -->
+  <div id="modal-pause" class="modal-backdrop">
+    <div class="modal" style="max-width:380px;text-align:center;">
+      <h2 style="margin-top:0;">Pause</h2>
+      <div class="menu-buttons">
+        <button id="btn-pause-resume" class="btn-primary">Weiterspielen</button>
+        <button id="btn-pause-settings">Einstellungen</button>
+        <button id="btn-pause-map">Zur Weltkarte</button>
+        <button id="btn-pause-menu">Zum Hauptmenü</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div id="modal-result" class="modal-backdrop">
+    <div class="modal" style="max-width:420px;text-align:center;">
+      <h2 id="res-title" style="margin-top:0;">Level abgeschlossen!</h2>
+      <p id="res-desc" style="color:var(--text-muted);"></p>
+      <div id="res-stars" style="font-size:24px;color:var(--warn);margin-bottom:14px;"></div>
+      <div class="menu-buttons">
+        <button id="btn-res-next" class="btn-primary">Nächstes Level</button>
+        <button id="btn-res-retry">Nochmal spielen</button>
+        <button id="btn-res-map">Zur Weltkarte</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEV_CONFIG = {
+    password: 'chessdev'
+  };
+
+  const STORAGE_KEY = 'chess_defense_save_v2';
+  const DEV_MAPS_KEY = 'chess_defense_dev_maps_v2';
+  const DEV_BACKUP_KEY = 'chess_defense_dev_backup_v2';
+
+  const SYMBOLS = {
+    white: { pawn:'♙', rook:'♖', knight:'♘', bishop:'♗', queen:'♕', king:'♔' },
+    black: { pawn:'♟', rook:'♜', knight:'♞', bishop:'♝', queen:'♛', king:'♚' }
+  };
+
+  const UNIT_DEFS = {
+    pawn:   { name:'Bauer',    cost:25,  dmg:13, range:1.8,  rate:1.55, color:'#60a5fa', unlock:1 },
+    rook:   { name:'Turm',     cost:65,  dmg:45, range:2.95, rate:0.68, color:'#38bdf8', unlock:3 },
+    knight: { name:'Springer', cost:85,  dmg:30, range:2.35, rate:0.95, color:'#a78bfa', unlock:6 },
+    bishop: { name:'Läufer',   cost:100, dmg:82, range:4.9,  rate:0.48, color:'#34d399', unlock:9 },
+    queen:  { name:'Dame',     cost:180, dmg:56, range:3.5,  rate:1.2,  color:'#fbbf24', unlock:13 },
+    king:   { name:'König',    cost:150, dmg:0,  range:2.2,  rate:0,    color:'#f472b6', unlock:17 }
+  };
+
+  const ENEMY_DEFS = {
+    pawn:   { name:'Bauer',      hp:42,   speed:1.0,  reward:9,   dmg:1 },
+    rook:   { name:'Turm',       hp:175,  speed:0.65, reward:20,  dmg:2 },
+    knight: { name:'Springer',   hp:100,  speed:1.5,  reward:18,  dmg:1 },
+    bishop: { name:'Läufer',     hp:125,  speed:1.15, reward:22,  dmg:2 },
+    queen:  { name:'Dame',       hp:350,  speed:1.2,  reward:45,  dmg:3 },
+    king:   { name:'Boss-König', hp:2300, speed:0.48, reward:300, dmg:10 }
+  };
+
+  const UNLOCK_LEVELS = { 1:'pawn', 3:'rook', 6:'knight', 9:'bishop', 13:'queen', 17:'king' };
+  const CHECKPOINTS = new Set([5, 10, 15, 20]);
+
+  const TUTORIAL_HINTS = {
+    1: 'Tutorial: Wähle den Bauern im Shop und klicke auf ein freies Feld neben der Route. Starte danach die Welle.',
+    3: 'Tipp: Der Turm verursacht hohen Schaden auf mittlere bis große Distanz – ideal für gerade Linien.',
+    6: 'Tipp: Der Springer trifft mehrere Gegner in Reichweite gleichzeitig – besonders stark gegen Gruppen.',
+    9: 'Tipp: Der Läufer hat extrem große Reichweite und deckt weite Bereiche des Bretts ab.',
+    13: 'Tipp: Die Dame greift bis zu 3 Gegner gleichzeitig an – perfekt für Verzweigungen und dichte Wellen.',
+    17: 'Tipp: Der König verstärkt benachbarte Verteidiger durch seine Buff-Aura (+35% Schaden & Tempo).'
+  };
+
+  const DIALOGS = {
+    1:  [{ name:'Königliche Garde', portrait:'♔', text:'Willkommen auf dem Schachbrett! Setze Bauern an den Weg, um die ersten Angreifer aufzuhalten.' }],
+    3:  [{ name:'Festungsmeister',   portrait:'♖', text:'Die schweren Türme sind einsatzbereit. Nutze ihren hohen Schaden gegen gepanzerte Ziele.' }],
+    6:  [{ name:'Reiterhauptmann',   portrait:'♘', text:'Unsere Springer sind da! Mit ihren Flächenangriffen treffen sie mehrere Gegner zugleich.' }],
+    9:  [{ name:'Scharfschütze',     portrait:'♗', text:'Die zweite Phase beginnt. Läufer treffen Ziele über weite Distanzen hinweg.' }],
+    13: [{ name:'Die Dame',          portrait:'♕', text:'Ich unterstütze die Front. Meine Angriffe erfassen bis zu drei Gegner gleichzeitig.' }],
+    17: [{ name:'Der König',         portrait:'♔', text:'Mit mir auf dem Feld erhalten benachbarte Verteidiger eine kräftige Stärkung.' }],
+    20: [{ name:'Schatten-König',    portrait:'♚', text:'Die finale Schlacht beginnt! Der gegnerische König führt den letzten Sturm an.' }]
+  };
+
+  // 20 individuelle Story-Maps (Typ A bis H)
+  function buildDefaultStoryMaps() {
+    const maps = {};
+    const make = (id, name, type, cols, rows, path, path2 = [], obstacles = []) => ({
+      id, name, type, cols, rows, path, path2, obstacles
+    });
+
+    // 1-3: Gerade & leichte Kurven (Typ A)
+    maps[1]  = make('lvl-1',  'Erste Linie',         'A', 10, 7, [[0,3],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3]]);
+    maps[2]  = make('lvl-2',  'Königsweg',          'A', 10, 7, [[0,2],[1,2],[2,2],[3,2],[3,3],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4]]);
+    maps[3]  = make('lvl-3',  'Turm-Korridor',       'A', 10, 7, [[0,1],[1,1],[2,1],[3,1],[4,1],[4,2],[4,3],[4,4],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5]], [], [[2,3],[6,2]]);
+
+    // 4-6: Serpentinen & Flanken (Typ B)
+    maps[4]  = make('lvl-4',  'Schlangenpfad',       'B', 10, 7, [[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[8,2],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3],[1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5]]);
+    maps[5]  = make('lvl-5',  'Zickzack-Wall',       'B', 10, 7, [[0,5],[1,5],[2,5],[2,4],[2,3],[2,2],[2,1],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[8,1],[9,1]]);
+    maps[6]  = make('lvl-6',  'Springer-Kessel',     'B', 10, 7, [[0,3],[1,3],[2,3],[2,2],[2,1],[3,1],[4,1],[5,1],[6,1],[6,2],[6,3],[6,4],[6,5],[5,5],[4,5],[3,5],[7,5],[8,5],[9,5]], [], [[4,3]]);
+
+    // 7-9: Engstellen & Taktik (Typ C / D)
+    maps[7]  = make('lvl-7',  'Gabelung Nord-Süd',   'E', 10, 7,
+      [[0,3],[1,3],[2,2],[3,1],[4,1],[5,1],[6,1],[7,2],[8,3],[9,3]],
+      [[0,3],[1,3],[2,4],[3,5],[4,5],[5,5],[6,5],[7,4],[8,3],[9,3]]
+    );
+    maps[8]  = make('lvl-8',  'Nadelöhr (Spezial)',  'C', 10, 7, [[0,1],[1,1],[2,1],[3,1],[3,2],[3,3],[4,3],[5,3],[6,3],[6,4],[6,5],[7,5],[8,5],[9,5]], [], [[2,3],[5,1],[5,5],[8,3]]);
+    maps[9]  = make('lvl-9',  'Große Sichtlinie',    'D', 10, 7, [[0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[9,1],[9,2],[9,3],[8,3],[7,3],[6,3],[5,3],[4,3],[3,3],[2,3],[1,3],[0,3],[0,4],[0,5],[1,5],[2,5],[3,5],[4,5],[5,5],[6,5],[7,5],[8,5],[9,5]]);
+
+    // 10-12: Kombinationen & Schleifen (Typ G / F)
+    maps[10] = make('lvl-10', 'Checkpoint-Festung',  'G', 10, 7, [[0,2],[1,2],[2,2],[2,1],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[4,5],[3,5],[2,5],[6,5],[7,5],[8,5],[8,4],[8,3],[9,3]], [], [[3,3],[7,2]]);
+    maps[11] = make('lvl-11', 'Läufer-Allee',        'D', 10, 7, [[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[9,5],[8,5],[7,5],[6,5],[5,5],[4,5],[3,5],[2,5],[1,5],[0,5],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4]]);
+    maps[12] = make('lvl-12', 'Ring der Wachsamkeit',  'F', 10, 7, [[0,3],[1,3],[2,3],[2,2],[3,1],[4,1],[5,1],[6,2],[6,3],[6,4],[5,5],[4,5],[3,5],[2,4],[2,3],[7,3],[8,3],[9,3]], [], [[4,3]]);
+
+    // 13-16: Fortgeschritten (Typ E / C / G)
+    maps[13] = make('lvl-13', 'Zwei-Fronten-Krieg',  'E', 10, 7,
+      [[0,2],[1,2],[2,2],[3,1],[4,1],[5,1],[6,1],[7,2],[8,2],[9,2]],
+      [[0,4],[1,4],[2,4],[3,5],[4,5],[5,5],[6,5],[7,4],[8,4],[9,4]]
+    );
+    maps[14] = make('lvl-14', 'Doppel-Engpass',      'C', 10, 7, [[0,1],[1,1],[1,2],[1,3],[1,4],[1,5],[2,5],[3,5],[4,5],[4,4],[4,3],[4,2],[4,1],[5,1],[6,1],[7,1],[7,2],[7,3],[7,4],[7,5],[8,5],[9,5]], [], [[3,2],[3,3],[6,3],[6,4]]);
+    maps[15] = make('lvl-15', 'Wirbelsturm-Schleife','F', 10, 7, [[0,5],[1,5],[2,5],[3,5],[3,4],[3,3],[4,2],[5,2],[6,3],[6,4],[5,5],[4,5],[3,5],[7,5],[8,5],[8,4],[8,3],[8,2],[8,1],[9,1]], [], [[5,3],[1,2]]);
+    maps[16] = make('lvl-16', 'Zitadelle der Bauern','G', 10, 7, [[0,1],[1,1],[2,1],[2,2],[2,3],[2,4],[2,5],[3,5],[4,5],[5,5],[6,5],[6,4],[6,3],[6,2],[6,1],[7,1],[8,1],[8,2],[8,3],[8,4],[8,5],[9,5]], [], [[4,2],[4,3],[1,3]]);
+
+    // 17-19: Schwer (Typ B / D / G)
+    maps[17] = make('lvl-17', 'Königs-Residenz',     'G', 10, 7, [[0,3],[1,3],[1,2],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,1],[8,1],[8,2],[8,3],[8,4],[8,5],[7,5],[6,5],[5,5],[4,5],[3,5],[2,5],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[7,3],[6,3],[5,3],[4,3],[3,3],[9,3]], [], [[4,2],[6,2]]);
+    maps[18] = make('lvl-18', 'Schatten-Serpentine', 'B', 10, 7, [[0,1],[1,1],[1,2],[1,3],[1,4],[1,5],[2,5],[3,5],[3,4],[3,3],[3,2],[3,1],[4,1],[5,1],[5,2],[5,3],[5,4],[5,5],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[8,1],[9,1],[9,2],[9,3],[9,4],[9,5]]);
+    maps[19] = make('lvl-19', 'Letzter Wall',        'C', 10, 7, [[0,4],[1,4],[2,4],[2,3],[2,2],[3,2],[4,2],[5,2],[5,3],[5,4],[5,5],[6,5],[7,5],[7,4],[7,3],[7,2],[7,1],[8,1],[9,1]], [], [[4,4],[3,4],[6,2],[8,3]]);
+
+    // 20: Boss-Arena (Typ H)
+    maps[20] = make('lvl-20', 'Thronsaal-Arena',     'H', 10, 7, [[0,3],[1,3],[2,3],[2,2],[3,1],[4,1],[5,1],[6,1],[7,2],[7,3],[7,4],[6,5],[5,5],[4,5],[3,5],[2,4],[2,3],[8,3],[9,3]], [], [[4,3],[5,3]]);
+
+    return maps;
+  }
+
+  function defaultSave() {
+    return {
+      completedLevels: [],
+      levelStars: {}, // { [lvl]: 0..3 }
+      unlockedLevel: 1,
+      unlockedUnits: ['pawn'],
+      seenDialogs: [],
+      endlessUnlocked: false,
+      lastLevel: null,
+      theme: 'dark',
+      defenderColor: 'white',
+      audio: { musicOn: true, sfxOn: true, musicVol: 0.25, sfxVol: 0.5 },
+      stats: {
+        completedStory: 0,
+        highestLevel: 1,
+        enemiesDefeated: 0,
+        wavesPlayed: 0,
+        playSeconds: 0,
+        endlessBest: 0,
+        unitsPlaced: 0
+      }
+    };
+  }
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultSave();
+      const parsed = JSON.parse(raw);
+      const def = defaultSave();
+      return {
+        ...def,
+        ...parsed,
+        levelStars: { ...(parsed.levelStars || {}) },
+        audio: { ...def.audio, ...(parsed.audio || {}) },
+        stats: { ...def.stats, ...(parsed.stats || {}) }
+      };
+    } catch {
+      return defaultSave();
+    }
+  }
+
+  function loadDevMaps() {
+    const defaults = buildDefaultStoryMaps();
+    try {
+      const raw = localStorage.getItem(DEV_MAPS_KEY);
+      if (!raw) return defaults;
+      const parsed = JSON.parse(raw);
+      return { ...defaults, ...(parsed || {}) };
+    } catch {
+      return defaults;
+    }
+  }
+
+  let save = loadSave();
+  let mapsStore = loadDevMaps();
+
+  function persist() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(save)); } catch {}
+  }
+  function persistMaps() {
+    try {
+      const prev = localStorage.getItem(DEV_MAPS_KEY);
+      if (prev) localStorage.setItem(DEV_BACKUP_KEY, prev);
+      localStorage.setItem(DEV_MAPS_KEY, JSON.stringify(mapsStore));
+    } catch {}
+  }
+
+  function safeOn(id, ev, fn) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    el.addEventListener(ev, fn);
+    return el;
+  }
+
+  // Audio
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function playTone(freq, dur = 0.08, type = 'sine', volMul = 1) {
+    if (!save.audio.sfxOn) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(save.audio.sfxVol * 0.14 * volMul, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  // Toast
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // Theme
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', save.theme);
+    document.getElementById('btn-theme-dark')?.classList.toggle('btn-primary', save.theme === 'dark');
+    document.getElementById('btn-theme-white')?.classList.toggle('btn-primary', save.theme === 'white');
+    document.getElementById('btn-faction-white')?.classList.toggle('btn-primary', save.defenderColor === 'white');
+    document.getElementById('btn-faction-black')?.classList.toggle('btn-primary', save.defenderColor === 'black');
+    const mBtn = document.getElementById('btn-toggle-music');
+    const sBtn = document.getElementById('btn-toggle-sfx');
+    if (mBtn) mBtn.textContent = save.audio.musicOn ? 'An' : 'Aus';
+    if (sBtn) sBtn.textContent = save.audio.sfxOn ? 'An' : 'Aus';
+    const vm = document.getElementById('vol-music');
+    const vs = document.getElementById('vol-sfx');
+    if (vm) vm.value = save.audio.musicVol;
+    if (vs) vs.value = save.audio.sfxVol;
+  }
+
+  // Screens
+  let prevScreen = 'menu';
+  let activeScreen = 'menu';
+  function showScreen(name) {
+    if (activeScreen !== name) prevScreen = activeScreen;
+    activeScreen = name;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${name}`)?.classList.add('active');
+    if (name === 'menu') updateMenuButtons();
+    if (name === 'map') renderWorldMap();
+    if (name === 'stats') renderStats();
+    if (name === 'dev') initDevEditor();
+  }
+
+  function updateMenuButtons() {
+    const btnEndless = document.getElementById('btn-menu-endless');
+    if (btnEndless) {
+      btnEndless.disabled = !save.endlessUnlocked;
+      btnEndless.textContent = save.endlessUnlocked ? 'Endlos-Modus' : 'Endlos-Modus (Level 20 abschließen)';
+    }
+    const btnCont = document.getElementById('btn-menu-continue');
+    if (btnCont) btnCont.disabled = !save.lastLevel;
+  }
+
+  // World Map
+  function totalStarsEarned() {
+    return Object.values(save.levelStars || {}).reduce((a, b) => a + (b || 0), 0);
+  }
+
+  function renderWorldMap() {
+    const grid = document.getElementById('level-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    document.getElementById('map-progress-pill').textContent = `${save.completedLevels.length} / 20`;
+    document.getElementById('map-stars-pill').textContent = `★ ${totalStarsEarned()} / 60`;
+
+    for (let lvl = 1; lvl <= 20; lvl++) {
+      const done = save.completedLevels.includes(lvl);
+      const unlocked = lvl <= save.unlockedLevel;
+      const cp = CHECKPOINTS.has(lvl);
+      const stars = save.levelStars[lvl] || 0;
+      const mapObj = mapsStore[lvl] || buildDefaultStoryMaps()[lvl];
+
+      const btn = document.createElement('button');
+      btn.className = 'level-node' + (done ? ' completed' : '') + (!unlocked ? ' locked' : '') + (cp ? ' checkpoint' : '');
+      btn.disabled = !unlocked;
+      let status = !unlocked ? 'Gesperrt' : done ? 'Abgeschlossen' : 'Freigeschaltet';
+      if (cp && !done) status += ' • Checkpoint';
+      const extra = UNLOCK_LEVELS[lvl] ? `Neu: ${UNIT_DEFS[UNLOCK_LEVELS[lvl]].name}` : `Typ ${mapObj.type} • ${mapObj.name}`;
+
+      const kInfo = (typeof getKingdomForLevel === 'function') ? getKingdomForLevel(lvl) : null;
+      const kPill = kInfo ? `<span class="kingdom-pill" style="background:${kInfo.badgeBg};color:${kInfo.badgeColor};">${kInfo.name}</span>` : '';
+      btn.innerHTML = `
+        <span class="level-badge">${status}</span>
+        ${kPill}
+        <strong style="font-size:16px;">Level ${lvl}</strong>
+        <span style="font-size:12px;color:var(--text-muted);">${extra}</span>
+        <span class="stars-row">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>
+      `;
+      btn.addEventListener('click', () => {
+        playTone(480, 0.06);
+        startGame('story', lvl, false);
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderStats() {
+    const s = save.stats;
+    const mins = Math.floor(s.playSeconds / 60);
+    const secs = Math.floor(s.playSeconds % 60);
+    const items = [
+      ['Abgeschlossene Level', `${save.completedLevels.length} / 20`],
+      ['Gesammelte Sterne', `${totalStarsEarned()} / 60`],
+      ['Höchstes Level', s.highestLevel],
+      ['Besiegte Gegner', s.enemiesDefeated],
+      ['Gespielte Wellen', s.wavesPlayed],
+      ['Gesamtspielzeit', `${mins}m ${secs}s`],
+      ['Endless-Bestleistung', `Welle ${s.endlessBest}`],
+      ['Eingesetzte Figuren', s.unitsPlaced]
+    ];
+    document.getElementById('stats-grid').innerHTML = items.map(([lbl, val]) => `
+      <div class="stat-box"><div class="stat-lbl">${lbl}</div><div class="stat-val">${val}</div></div>
+    `).join('');
+  }
+
+  // Gameplay State
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let mode = 'story'; // 'story' | 'endless' | 'devtest'
+  let currentLevel = 1;
+  let activeMap = buildDefaultStoryMaps()[1];
+  let waveIndex = 0;
+  let totalWaves = 4;
+  let gold = 120;
+  let lives = 20;
+  let phase = 'prep';
+  let units = [];
+  let enemies = [];
+  let projectiles = [];
+  let effects = [];
+  let spawnQueue = [];
+  let spawnTimer = 0;
+  let selectedShopType = null;
+  let selectedUnit = null;
+  let movingUnit = null;
+  let lastTs = 0;
+
+  // Challenge trackers
+  let usedUpgradesInRun = false;
+  let knightKillsInRun = 0;
+  let usedQueenInRun = false;
+
+  function getPathTileSet(m) {
+    const set = new Set();
+    (m.path || []).forEach(([c, r]) => set.add(`${c},${r}`));
+    (m.path2 || []).forEach(([c, r]) => set.add(`${c},${r}`));
+    return set;
+  }
+
+  function getObstacleSet(m) {
+    return new Set((m.obstacles || []).map(([c, r]) => `${c},${r}`));
+  }
+
+  function getTileSizeForCanvas(m, targetCanvas) {
+    const cols = m.cols || 10;
+    const rows = m.rows || 7;
+    return Math.min(targetCanvas.width / cols, targetCanvas.height / rows);
+  }
+
+  function renderChallenges() {
+    const bar = document.getElementById('challenge-bar');
+    if (!bar) return;
+    if (mode === 'devtest') {
+      bar.innerHTML = '<span class="challenge-chip">Testmodus aktiv: Kein Einfluss auf Spielstand oder Statistiken</span>';
+      return;
+    }
+    const c1 = lives === 20;
+    const c2 = !usedUpgradesInRun;
+    const c3 = units.length <= 3;
+    bar.innerHTML = `
+      <strong style="font-size:12px;color:var(--text-muted);">Herausforderungen:</strong>
+      <span class="challenge-chip ${c1 ? 'met' : ''}">Kein Leben verloren</span>
+      <span class="challenge-chip ${c2 ? 'met' : ''}">Ohne Upgrades</span>
+      <span class="challenge-chip ${c3 ? 'met' : ''}">Max. 3 Figuren</span>
+    `;
+  }
+
+  function renderTutorialBanner() {
+    const banner = document.getElementById('tutorial-banner');
+    const txt = document.getElementById('tutorial-text');
+    if (!banner || !txt) return;
+    if (mode === 'story' && TUTORIAL_HINTS[currentLevel]) {
+      txt.textContent = TUTORIAL_HINTS[currentLevel];
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  function generateWave(lvl, wIdx, isEndless) {
+    // Individuelle Wellen aus den Leveldaten verwenden (falls vorhanden & aktiv)
+    if (!isEndless && activeMap && Array.isArray(activeMap.customWaves)) {
+      const enabledWaves = activeMap.customWaves.filter(w => w.enabled !== false);
+      if (enabledWaves.length > 0 && wIdx < enabledWaves.length) {
+        const cw = enabledWaves[wIdx];
+        const list = [];
+        const baseInterval = Math.max(0.15, Number(cw.spawnInterval) || 0.9);
+        const startDelay = Math.max(0, Number(cw.startDelay) || 0);
+        const groups = Array.isArray(cw.groups) ? cw.groups : [];
+        groups.forEach(g => {
+          const cnt = Math.max(0, Math.floor(Number(g.count) || 0));
+          const hpMul = Math.max(0.1, Number(g.hpMul) || 1);
+          const spdMul = Math.max(0.2, Number(g.spdMul) || 1);
+          for (let i = 0; i < cnt; i++) {
+            const lane = (activeMap.path2 && activeMap.path2.length > 1 && list.length % 2 === 1) ? 2 : 1;
+            list.push({
+              type: ENEMY_DEFS[g.type] ? g.type : 'pawn',
+              hpMul,
+              spdMul,
+              delay: baseInterval,
+              lane,
+              _startDelay: list.length === 0 ? startDelay : 0
+            });
+          }
+        });
+        if (list.length > 0) return list;
+      }
+    }
+    const wNum = wIdx + 1;
+    const list = [];
+
+    // Erste Runde jedes Levels: NUR Bauern!
+    if (wNum === 1) {
+      const count = isEndless ? 6 : (lvl <= 3 ? 4 + lvl : Math.min(9, 5 + Math.floor(lvl / 4)));
+      const hpMul = isEndless ? 1 : (lvl <= 3 ? 0.85 : 1 + (lvl - 4) * 0.06);
+      for (let i = 0; i < count; i++) {
+        list.push({ type: 'pawn', hpMul, spdMul: 0.9, delay: 1.2, lane: (i % 2 === 1 && activeMap.path2 && activeMap.path2.length > 1) ? 2 : 1 });
+      }
+      return list;
+    }
+
+    const baseLvl = isEndless ? Math.max(10, wNum * 1.4) : lvl;
+    const diffScale = lvl <= 3 ? 0.85 : lvl <= 6 ? 0.95 : 1 + (baseLvl - 6) * 0.1;
+    const hpMul = diffScale + wIdx * 0.13;
+    const spdMul = 1 + Math.min(0.45, wIdx * 0.03 + baseLvl * 0.008);
+
+    if (!isEndless && lvl === 8 && wNum === 3) {
+      for (let i = 0; i < 8; i++) list.push({ type:'knight', hpMul: hpMul * 0.9, spdMul: spdMul * 1.05, delay: 0.7, lane: 1 });
+      return list;
+    }
+
+    const count = Math.min(28, (lvl <= 3 ? 4 : 5) + Math.floor(baseLvl * 0.6) + wIdx * 2);
+    for (let i = 0; i < count; i++) {
+      let type = 'pawn';
+      if (baseLvl >= 3 && i % 4 === 2) type = 'rook';
+      if (baseLvl >= 6 && i % 5 === 3) type = 'knight';
+      if (baseLvl >= 9 && i % 6 === 4) type = 'bishop';
+      if (baseLvl >= 13 && i % 8 === 7) type = 'queen';
+      const lane = (activeMap.path2 && activeMap.path2.length > 1 && i % 2 === 1) ? 2 : 1;
+      list.push({ type, hpMul, spdMul, delay: Math.max(0.45, 1.0 - baseLvl * 0.012), lane });
+    }
+
+    if (!isEndless && lvl === 20 && wNum === totalWaves) {
+      list.push({ type:'king', hpMul: 1.0, spdMul: 1.0, delay: 1.5, lane: 1 });
+    }
+    return list;
+  }
+
+  function startGame(newMode, lvl, customMap = null) {
+    mode = newMode;
+    currentLevel = lvl;
+    activeMap = customMap ? JSON.parse(JSON.stringify(customMap)) : JSON.parse(JSON.stringify(mapsStore[lvl] || buildDefaultStoryMaps()[lvl] || buildDefaultStoryMaps()[1]));
+
+    waveIndex = 0;
+    const activeCustomWaves = (mode !== 'endless' && activeMap && Array.isArray(activeMap.customWaves))
+      ? activeMap.customWaves.filter(w => w.enabled !== false && Array.isArray(w.groups) && w.groups.some(g => (Number(g.count) || 0) > 0))
+      : [];
+    totalWaves = mode === 'endless' ? 999 : (activeCustomWaves.length > 0 ? activeCustomWaves.length : (lvl <= 3 ? 3 : Math.min(7, 3 + Math.floor(lvl / 4))));
+    gold = mode === 'endless' ? 220 : (lvl <= 4 ? 120 + lvl * 12 : 185 + lvl * 14);
+    lives = 20;
+    phase = 'prep';
+    units = [];
+    enemies = [];
+    projectiles = [];
+    effects = [];
+    spawnQueue = [];
+    selectedShopType = null;
+    selectedUnit = null;
+    movingUnit = null;
+    usedUpgradesInRun = false;
+    knightKillsInRun = 0;
+    usedQueenInRun = false;
+
+    if (mode === 'story') {
+      save.lastLevel = lvl;
+      if (lvl > save.stats.highestLevel) save.stats.highestLevel = lvl;
+      if (UNLOCK_LEVELS[lvl] && !save.unlockedUnits.includes(UNLOCK_LEVELS[lvl])) {
+        save.unlockedUnits.push(UNLOCK_LEVELS[lvl]);
+      }
+      persist();
+    }
+
+    showScreen('game');
+    renderTutorialBanner();
+    renderChallenges();
+    renderShop();
+    updateHUD();
+    updateInspector();
+
+    if (mode === 'story' && DIALOGS[lvl] && !save.seenDialogs.includes(lvl)) {
+      openDialog(lvl);
+    }
+  }
+
+  // Dialog
+  let dlgQueue = [];
+  let dlgLevel = null;
+  function openDialog(lvl) {
+    dlgLevel = lvl;
+    dlgQueue = [...DIALOGS[lvl]];
+    const uKey = UNLOCK_LEVELS[lvl];
+    const banner = document.getElementById('dlg-unlock');
+    if (uKey) {
+      banner.style.display = 'block';
+      banner.textContent = `Neue Figur freigeschaltet: ${UNIT_DEFS[uKey].name}!`;
+    } else {
+      banner.style.display = 'none';
+    }
+    showNextDialogLine();
+    document.getElementById('modal-dialog').classList.add('active');
+  }
+  function showNextDialogLine() {
+    if (dlgQueue.length === 0) {
+      closeDialog();
+      return;
+    }
+    const line = dlgQueue.shift();
+    document.getElementById('dlg-name').textContent = line.name;
+    document.getElementById('dlg-portrait').textContent = line.portrait;
+    document.getElementById('dlg-text').textContent = line.text;
+  }
+  function closeDialog() {
+    document.getElementById('modal-dialog').classList.remove('active');
+    if (dlgLevel !== null && !save.seenDialogs.includes(dlgLevel)) {
+      save.seenDialogs.push(dlgLevel);
+      persist();
+    }
+    renderShop();
+  }
+
+  function renderShop() {
+    const grid = document.getElementById('shop-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const sym = SYMBOLS[save.defenderColor];
+    Object.entries(UNIT_DEFS).forEach(([key, def]) => {
+      if (activeMap && Array.isArray(activeMap.allowedUnits) && activeMap.allowedUnits.length > 0) {
+        if (!activeMap.allowedUnits.includes(key)) return;
+      } else if (mode === 'story' && !save.unlockedUnits.includes(key)) {
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.className = 'shop-item' + (selectedShopType === key ? ' selected' : '');
+      btn.disabled = phase !== 'prep';
+      btn.innerHTML = `
+        <span class="shop-icon">${sym[key]}</span>
+        <span class="shop-name">${def.name}</span>
+        <span class="shop-cost">${def.cost} Gold</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (phase !== 'prep') return;
+        playTone(520, 0.05);
+        movingUnit = null;
+        selectedUnit = null;
+        selectedShopType = selectedShopType === key ? null : key;
+        renderShop();
+        updateInspector();
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function updateHUD() {
+    document.getElementById('hud-level').textContent = mode === 'endless' ? 'Endlos' : mode === 'devtest' ? `Test: ${activeMap.name}` : `Level ${currentLevel}`;
+    document.getElementById('hud-wave').textContent = mode === 'endless' ? `Welle ${waveIndex + 1}` : `Welle ${waveIndex + 1} / ${totalWaves}`;
+    document.getElementById('hud-gold').textContent = Math.floor(gold);
+    document.getElementById('hud-lives').textContent = Math.max(0, lives);
+    document.getElementById('hud-phase').textContent = phase === 'prep' ? 'Vorbereitung' : 'Welle läuft';
+    document.getElementById('btn-start-wave').disabled = phase !== 'prep';
+  }
+
+  function getKingBuff(u) {
+    let mult = 1;
+    for (const other of units) {
+      if (other.type === 'king' && other !== u) {
+        const d = Math.hypot(other.c - u.c, other.r - u.r);
+        if (d <= UNIT_DEFS.king.range + (other.level - 1) * 0.25) {
+          mult = Math.max(mult, 1.35 + (other.level - 1) * 0.15);
+        }
+      }
+    }
+    return mult;
+  }
+
+  function getUnitStats(u) {
+    const def = UNIT_DEFS[u.type];
+    const buff = getKingBuff(u);
+    const dmg = Math.round(def.dmg * (1 + (u.level - 1) * 0.55) * buff);
+    const range = +(def.range + (u.level - 1) * 0.28).toFixed(2);
+    const rate = +(def.rate * (1 + (u.level - 1) * 0.15) * (buff > 1 ? 1.15 : 1)).toFixed(2);
+    const upgradeCost = Math.round(def.cost * (0.85 * u.level));
+    const sellValue = Math.round(def.cost * 0.7 * u.level);
+    return { dmg, range, rate, upgradeCost, sellValue };
+  }
+
+  function updateInspector() {
+    const panel = document.getElementById('inspector-panel');
+    if (!panel) return;
+    if (!selectedUnit) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    const def = UNIT_DEFS[selectedUnit.type];
+    const st = getUnitStats(selectedUnit);
+    document.getElementById('insp-title').textContent = `${def.name} (Stufe ${selectedUnit.level})`;
+    document.getElementById('insp-level').textContent = `${selectedUnit.level} / 3`;
+    document.getElementById('insp-dmg').textContent = selectedUnit.type === 'king' ? 'Buff-Aura' : st.dmg;
+    document.getElementById('insp-range').textContent = st.range;
+    document.getElementById('insp-rate').textContent = selectedUnit.type === 'king' ? '-' : st.rate + '/s';
+
+    const btnUp = document.getElementById('btn-insp-upgrade');
+    btnUp.textContent = selectedUnit.level >= 3 ? 'Max' : `Upgrade (${st.upgradeCost})`;
+    btnUp.disabled = phase !== 'prep' || selectedUnit.level >= 3 || gold < st.upgradeCost;
+    document.getElementById('btn-insp-move').disabled = phase !== 'prep';
+    document.getElementById('btn-insp-sell').disabled = phase !== 'prep';
+    document.getElementById('btn-insp-sell').textContent = `Verkaufen (+${st.sellValue})`;
+  }
+
+  function getGameCanvasTile(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const tile = getTileSizeForCanvas(activeMap, canvas);
+    const c = Math.floor(x / tile);
+    const r = Math.floor(y / tile);
+    if (c < 0 || c >= (activeMap.cols || 10) || r < 0 || r >= (activeMap.rows || 7)) return null;
+    return { c, r };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const pos = getGameCanvasTile(e);
+    if (!pos) return;
+    const blocked = getPathTileSet(activeMap);
+    const obs = getObstacleSet(activeMap);
+    const key = `${pos.c},${pos.r}`;
+    const existing = units.find(u => u.c === pos.c && u.r === pos.r);
+
+    if (movingUnit && phase === 'prep') {
+      if (!blocked.has(key) && !obs.has(key) && !existing) {
+        movingUnit.c = pos.c;
+        movingUnit.r = pos.r;
+        playTone(420, 0.07);
+        movingUnit = null;
+        showToast('Figur versetzt.');
+      } else {
+        showToast('Ungültiges Feld.');
+      }
+      return;
+    }
+
+    if (selectedShopType && phase === 'prep') {
+      if (blocked.has(key) || obs.has(key) || existing) {
+        showToast('Hier kann keine Figur platziert werden.');
+        return;
+      }
+      const def = UNIT_DEFS[selectedShopType];
+      if (gold < def.cost) {
+        showToast('Nicht genug Gold!');
+        return;
+      }
+      gold -= def.cost;
+      if (selectedShopType === 'queen') usedQueenInRun = true;
+      const u = { type: selectedShopType, c: pos.c, r: pos.r, level: 1, cd: 0 };
+      units.push(u);
+      if (mode !== 'devtest') {
+        save.stats.unitsPlaced++;
+        persist();
+      }
+      playTone(580, 0.08, 'triangle');
+      selectedUnit = u;
+      renderChallenges();
+      updateHUD();
+      updateInspector();
+      return;
+    }
+
+    selectedUnit = existing || null;
+    if (selectedUnit) playTone(440, 0.04);
+    updateInspector();
+  });
+
+  function startWave() {
+    if (phase !== 'prep') return;
+    phase = 'wave';
+    selectedShopType = null;
+    movingUnit = null;
+    spawnQueue = generateWave(currentLevel, waveIndex, mode === 'endless');
+    spawnTimer = (spawnQueue.length > 0 && spawnQueue[0]._startDelay > 0) ? spawnQueue[0]._startDelay : 0.2;
+    if (mode !== 'devtest') {
+      save.stats.wavesPlayed++;
+      persist();
+    }
+    playTone(300, 0.12, 'square');
+    renderShop();
+    updateHUD();
+    updateInspector();
+  }
+
+  function step(dt) {
+    if (activeScreen === 'game' && phase === 'wave' && mode !== 'devtest') {
+      save.stats.playSeconds += dt;
+    }
+    const tile = getTileSizeForCanvas(activeMap, canvas);
+
+    if (phase === 'wave') {
+      if (spawnQueue.length > 0) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          const item = spawnQueue.shift();
+          const def = ENEMY_DEFS[item.type];
+          const route = (item.lane === 2 && activeMap.path2 && activeMap.path2.length > 1) ? activeMap.path2 : activeMap.path;
+          enemies.push({
+            type: item.type,
+            hp: def.hp * item.hpMul,
+            maxHp: def.hp * item.hpMul,
+            speed: def.speed * item.spdMul,
+            reward: def.reward,
+            dmg: def.dmg,
+            route,
+            pathIdx: 0,
+            x: route[0][0] * tile + tile / 2,
+            y: route[0][1] * tile + tile / 2
+          });
+          spawnTimer = item.delay;
+        }
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        const next = en.route[en.pathIdx + 1];
+        if (!next) {
+          lives -= en.dmg;
+          enemies.splice(i, 1);
+          playTone(150, 0.15, 'sawtooth');
+          renderChallenges();
+          updateHUD();
+          if (lives <= 0) {
+            phase = 'over';
+            showResult(false);
+            return;
+          }
+          continue;
+        }
+        const tx = next[0] * tile + tile / 2;
+        const ty = next[1] * tile + tile / 2;
+        const dx = tx - en.x, dy = ty - en.y;
+        const dist = Math.hypot(dx, dy);
+        const move = en.speed * tile * dt;
+        if (dist <= move) {
+          en.x = tx; en.y = ty; en.pathIdx++;
+        } else {
+          en.x += (dx / dist) * move;
+          en.y += (dy / dist) * move;
+        }
+      }
+
+      for (const u of units) {
+        if (u.type === 'king') continue;
+        u.cd -= dt;
+        if (u.cd > 0) continue;
+        const st = getUnitStats(u);
+        const ux = u.c * tile + tile / 2;
+        const uy = u.r * tile + tile / 2;
+        const inRange = enemies.filter(en => Math.hypot(en.x - ux, en.y - uy) <= st.range * tile);
+        if (inRange.length === 0) continue;
+
+        inRange.sort((a, b) => b.pathIdx - a.pathIdx);
+        u.cd = 1 / st.rate;
+
+        if (u.type === 'knight') {
+          for (const target of inRange) {
+            target.hp -= st.dmg;
+            target._lastHitByKnight = true;
+            effects.push({ x: target.x, y: target.y, r: 8, maxR: tile * 0.55, color: '#a78bfa', life: 0.25 });
+          }
+          playTone(360, 0.06, 'triangle');
+        } else {
+          const targets = u.type === 'queen' ? inRange.slice(0, 3) : [inRange[0]];
+          for (const t of targets) {
+            projectiles.push({ x: ux, y: uy, target: t, dmg: st.dmg, color: UNIT_DEFS[u.type].color, speed: tile * 6.5 });
+          }
+          playTone(620, 0.04, 'sine', 0.5);
+        }
+      }
+
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        if (!enemies.includes(p.target)) { projectiles.splice(i, 1); continue; }
+        const dx = p.target.x - p.x, dy = p.target.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= p.speed * dt + 6) {
+          p.target.hp -= p.dmg;
+          effects.push({ x: p.target.x, y: p.target.y, r: 4, maxR: tile * 0.24, color: p.color, life: 0.16 });
+          projectiles.splice(i, 1);
+        } else {
+          p.x += (dx / d) * p.speed * dt;
+          p.y += (dy / d) * p.speed * dt;
+        }
+      }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        if (enemies[i].hp <= 0) {
+          gold += enemies[i].reward;
+          if (enemies[i]._lastHitByKnight) knightKillsInRun++;
+          if (mode !== 'devtest') save.stats.enemiesDefeated++;
+          enemies.splice(i, 1);
+          updateHUD();
+        }
+      }
+
+      if (spawnQueue.length === 0 && enemies.length === 0) {
+        if (mode === 'endless') {
+          if (waveIndex + 1 > save.stats.endlessBest) save.stats.endlessBest = waveIndex + 1;
+          waveIndex++;
+          gold += 40 + waveIndex * 5;
+          phase = 'prep';
+          persist();
+          showToast(`Welle ${waveIndex} abgeschlossen!`);
+          renderShop(); updateHUD(); updateInspector();
+        } else if (mode === 'devtest') {
+          if (waveIndex + 1 >= totalWaves) {
+            phase = 'over';
+            showResult(true);
+          } else {
+            waveIndex++;
+            gold += 40;
+            phase = 'prep';
+            showToast(`Test-Welle ${waveIndex} abgeschlossen!`);
+            renderShop(); updateHUD(); updateInspector();
+          }
+        } else {
+          if (waveIndex + 1 >= totalWaves) {
+            phase = 'over';
+            let earnedStars = 1;
+            if (lives === 20) earnedStars++;
+            if (!usedUpgradesInRun) earnedStars++;
+            const prevStars = save.levelStars[currentLevel] || 0;
+            if (earnedStars > prevStars) save.levelStars[currentLevel] = earnedStars;
+
+            if (!save.completedLevels.includes(currentLevel)) {
+              save.completedLevels.push(currentLevel);
+              save.stats.completedStory = save.completedLevels.length;
+            }
+            if (currentLevel >= save.unlockedLevel && currentLevel < 20) save.unlockedLevel = currentLevel + 1;
+            if (currentLevel === 20) save.endlessUnlocked = true;
+            persist();
+            showResult(true, earnedStars);
+          } else {
+            waveIndex++;
+            gold += 30 + currentLevel * 3;
+            phase = 'prep';
+            persist();
+            showToast(`Welle ${waveIndex} abgeschlossen!`);
+            renderShop(); updateHUD(); updateInspector();
+          }
+        }
+      }
+    }
+
+    for (let i = effects.length - 1; i >= 0; i--) {
+      effects[i].life -= dt;
+      effects[i].r += (effects[i].maxR - effects[i].r) * 0.25;
+      if (effects[i].life <= 0) effects.splice(i, 1);
+    }
+  }
+
+  function draw() {
+    const cols = activeMap.cols || 10;
+    const rows = activeMap.rows || 7;
+    const tile = getTileSizeForCanvas(activeMap, canvas);
+    const pathSet = getPathTileSet(activeMap);
+    const obsSet = getObstacleSet(activeMap);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const key = `${c},${r}`;
+        const light = (r + c) % 2 === 0;
+        const kTheme = (typeof getKingdomForLevel === 'function') ? getKingdomForLevel(currentLevel) : null;
+        if (pathSet.has(key)) {
+          ctx.fillStyle = kTheme ? (light ? kTheme.board.pathLight : kTheme.board.pathDark) : (light ? '#d7c79c' : '#b7a474');
+        } else if (obsSet.has(key)) {
+          ctx.fillStyle = kTheme ? (light ? kTheme.board.obsLight : kTheme.board.obsDark) : (light ? '#64748b' : '#475569');
+        } else {
+          ctx.fillStyle = kTheme ? (light ? kTheme.board.light : kTheme.board.dark) : (light ? '#eeeed2' : '#769656');
+        }
+        ctx.fillRect(c * tile, r * tile, tile, tile);
+        if (kTheme && kTheme.board.accent && (r + c) % 3 === 0) {
+          ctx.fillStyle = kTheme.board.accent;
+          ctx.fillRect(c * tile, r * tile, tile, tile);
+        }
+        if (obsSet.has(key)) {
+          ctx.fillStyle = 'rgba(15,23,42,0.55)';
+          ctx.fillRect(c * tile + tile * 0.2, r * tile + tile * 0.2, tile * 0.6, tile * 0.6);
+        }
+      }
+    }
+
+    const drawRoute = (pts, dash) => {
+      if (!pts || pts.length < 2) return;
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash(dash ? [5, 7] : [8, 8]);
+      ctx.beginPath();
+      pts.forEach(([c, r], i) => {
+        const x = c * tile + tile / 2, y = r * tile + tile / 2;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    drawRoute(activeMap.path, false);
+    drawRoute(activeMap.path2, true);
+
+    if (selectedUnit) {
+      const st = getUnitStats(selectedUnit);
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+      ctx.strokeStyle = 'rgba(59, 130, 246, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(selectedUnit.c * tile + tile / 2, selectedUnit.r * tile + tile / 2, st.range * tile, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+
+    const defSym = SYMBOLS[save.defenderColor];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const u of units) {
+      const x = u.c * tile + tile / 2, y = u.r * tile + tile / 2;
+      ctx.fillStyle = save.defenderColor === 'white' ? '#1e293b' : '#f8fafc';
+      ctx.beginPath(); ctx.arc(x, y, tile * 0.31, 0, Math.PI * 2); ctx.fill();
+      ctx.font = `${Math.round(tile * 0.45)}px serif`;
+      ctx.fillStyle = save.defenderColor === 'white' ? '#ffffff' : '#0f172a';
+      ctx.fillText(defSym[u.type], x, y + 2);
+      if (u.level > 1) {
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('★'.repeat(u.level - 1), x, y + tile * 0.38);
+      }
+    }
+
+    const atkColor = save.defenderColor === 'white' ? 'black' : 'white';
+    const atkSym = SYMBOLS[atkColor];
+    const kSkinTheme = (typeof getKingdomForLevel === 'function') ? getKingdomForLevel(currentLevel) : null;
+    for (const en of enemies) {
+      const skin = kSkinTheme?.skins?.[en.type];
+      if (skin && skin.aura) {
+        ctx.fillStyle = skin.aura;
+        ctx.beginPath(); ctx.arc(en.x, en.y, tile * (en.type === 'king' ? 0.38 : 0.28), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = `${Math.round(tile * (en.type === 'king' ? 0.6 : 0.43))}px serif`;
+      ctx.fillStyle = (skin && skin.color) ? skin.color : (atkColor === 'black' ? '#0f172a' : '#f8fafc');
+      ctx.fillText((skin && skin.glyph) ? skin.glyph : atkSym[en.type], en.x, en.y + 2);
+
+      const bw = tile * 0.54, bh = 5;
+      const pct = Math.max(0, en.hp / en.maxHp);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(en.x - bw / 2, en.y - tile * 0.37, bw, bh);
+      ctx.fillStyle = pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(en.x - bw / 2, en.y - tile * 0.37, bw * pct, bh);
+    }
+
+    for (const p of projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (const ef of effects) {
+      ctx.strokeStyle = ef.color;
+      ctx.globalAlpha = Math.max(0, ef.life * 4);
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (activeScreen === 'game') {
+      step(dt);
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function showResult(win, stars = 0) {
+    const title = document.getElementById('res-title');
+    const desc = document.getElementById('res-desc');
+    const starsEl = document.getElementById('res-stars');
+    const btnNext = document.getElementById('btn-res-next');
+
+    if (mode === 'devtest') {
+      title.textContent = win ? 'Testlauf erfolgreich!' : 'Testlauf beendet';
+      desc.textContent = 'Du kannst direkt zum Map Editor zurückkehren.';
+      starsEl.textContent = '';
+      btnNext.style.display = 'none';
+    } else if (win) {
+      title.textContent = currentLevel === 20 ? 'Kampagne abgeschlossen!' : `Level ${currentLevel} geschafft!`;
+      desc.textContent = currentLevel === 20
+        ? 'Du hast den gegnerischen König besiegt und den Endlos-Modus freigeschaltet!'
+        : 'Stark gespielt. Das nächste Level ist jetzt freigeschaltet.';
+      starsEl.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`;
+      btnNext.style.display = currentLevel < 20 ? 'block' : 'none';
+    } else {
+      title.textContent = 'Niederlage';
+      desc.textContent = 'Die gegnerischen Figuren haben deine Verteidigung durchbrochen.';
+      starsEl.textContent = '';
+      btnNext.style.display = 'none';
+    }
+    document.getElementById('modal-result').classList.add('active');
+  }
+
+  // Developer Editor
+  const devCanvas = document.getElementById('devCanvas');
+  const devCtx = devCanvas.getContext('2d');
+  let devTool = 'waypoint';
+  let devZoom = 1;
+  let devMap = null;
+  let devUndoStack = [];
+  let devPointerDown = false;
+
+  function validateMap(m) {
+    const errors = [];
+    const warnings = [];
+    if (!m || !Array.isArray(m.path)) {
+      return { valid: false, errors: ['Ungültige Map-Struktur.'], warnings };
+    }
+    if (m.path.length < 2) {
+      errors.push('Route benötigt mindestens Start- und Endpunkt (mind. 2 Felder).');
+    }
+    const cols = m.cols || 10;
+    const rows = m.rows || 7;
+    const seen = new Set();
+    const obsSet = new Set((m.obstacles || []).map(([c, r]) => `${c},${r}`));
+
+    for (let i = 0; i < m.path.length; i++) {
+      const [c, r] = m.path[i];
+      if (c < 0 || c >= cols || r < 0 || r >= rows) {
+        errors.push(`Wegpunkt ${i + 1} (${c},${r}) liegt außerhalb des Rasters.`);
+      }
+      const k = `${c},${r}`;
+      if (seen.has(k)) warnings.push(`Feld (${c},${r}) wird mehrfach durchlaufen.`);
+      seen.add(k);
+      if (obsSet.has(k)) errors.push(`Hindernis überschneidet Route bei (${c},${r}).`);
+      if (i > 0) {
+        const [pc, pr] = m.path[i - 1];
+        const manhattan = Math.abs(c - pc) + Math.abs(r - pr);
+        if (manhattan !== 1) {
+          errors.push(`Wegpunkt ${i + 1} (${c},${r}) ist nicht direkt benachbart zu (${pc},${pr}).`);
+        }
+      }
+    }
+    if (m.path.length >= 15) warnings.push('Sehr lange Route – Wellen dauern entsprechend länger.');
+    return { valid: errors.length === 0, errors, warnings };
+  }
+
+  function renderValidation() {
+    const box = document.getElementById('dev-validation-list');
+    if (!box || !devMap) return;
+    const res = validateMap(devMap);
+    if (res.valid && res.warnings.length === 0) {
+      box.innerHTML = '<div class="val-ok">✓ Map ist gültig und spielbar.</div>';
+      return;
+    }
+    let html = '';
+    if (res.valid) html += '<div class="val-ok">✓ Grundstruktur gültig.</div>';
+    for (const e of res.errors) html += `<div class="val-err">✕ ${e}</div>`;
+    for (const w of res.warnings) html += `<div class="val-warn">! ${w}</div>`;
+    box.innerHTML = html;
+  }
+
+  function pushDevUndo() {
+    if (!devMap) return;
+    devUndoStack.push(JSON.stringify(devMap));
+    if (devUndoStack.length > 30) devUndoStack.shift();
+  }
+
+  function syncDevInputs() {
+    if (!devMap) return;
+    document.getElementById('dev-map-name').value = devMap.name || '';
+    document.getElementById('dev-map-type').value = devMap.type || 'A';
+    document.getElementById('dev-grid-cols').value = devMap.cols || 10;
+    document.getElementById('dev-grid-rows').value = devMap.rows || 7;
+    document.getElementById('dev-zoom-label').textContent = `${Math.round(devZoom * 100)}%`;
+    renderValidation();
+    drawDevMap();
+  }
+
+  function initDevEditor() {
+    const sel = document.getElementById('dev-level-select');
+    if (sel && sel.options.length === 0) {
+      for (let i = 1; i <= 20; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `Level ${i}`;
+        sel.appendChild(opt);
+      }
+    }
+    const lvl = Number(sel?.value || 1);
+    devMap = JSON.parse(JSON.stringify(mapsStore[lvl] || buildDefaultStoryMaps()[lvl]));
+    devUndoStack = [];
+    syncDevInputs();
+  }
+
+  function drawDevMap() {
+    if (!devMap) return;
+    const cols = devMap.cols || 10;
+    const rows = devMap.rows || 7;
+    const baseTile = 54 * devZoom;
+    devCanvas.width = Math.max(240, Math.round(cols * baseTile));
+    devCanvas.height = Math.max(180, Math.round(rows * baseTile));
+
+    const path = devMap.path || [];
+    const obsSet = new Set((devMap.obstacles || []).map(([c, r]) => `${c},${r}`));
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const light = (r + c) % 2 === 0;
+        const idx = path.findIndex(([pc, pr]) => pc === c && pr === r);
+        const isObs = obsSet.has(`${c},${r}`);
+
+        if (idx === 0) devCtx.fillStyle = '#16a34a';
+        else if (idx === path.length - 1 && path.length > 1) devCtx.fillStyle = '#dc2626';
+        else if (idx > 0) devCtx.fillStyle = light ? '#d7c79c' : '#b7a474';
+        else if (isObs) devCtx.fillStyle = '#475569';
+        else devCtx.fillStyle = light ? '#eeeed2' : '#769656';
+
+        devCtx.fillRect(c * baseTile, r * baseTile, baseTile, baseTile);
+        devCtx.strokeStyle = 'rgba(0,0,0,0.18)';
+        devCtx.strokeRect(c * baseTile, r * baseTile, baseTile, baseTile);
+
+        if (baseTile >= 36) {
+          devCtx.font = '10px sans-serif';
+          devCtx.fillStyle = 'rgba(15,23,42,0.55)';
+          devCtx.textAlign = 'left';
+          devCtx.textBaseline = 'top';
+          devCtx.fillText(`${c},${r}`, c * baseTile + 3, r * baseTile + 2);
+        }
+
+        if (idx >= 0) {
+          devCtx.font = 'bold 12px sans-serif';
+          devCtx.fillStyle = '#0f172a';
+          devCtx.textAlign = 'center';
+          devCtx.textBaseline = 'middle';
+          const tag = idx === 0 ? 'S' : idx === path.length - 1 ? 'Z' : String(idx + 1);
+          devCtx.fillText(tag, c * baseTile + baseTile / 2, r * baseTile + baseTile / 2);
+        }
+      }
+    }
+  }
+
+  function applyDevToolAt(c, r) {
+    if (!devMap) return;
+    if (c < 0 || c >= devMap.cols || r < 0 || r >= devMap.rows) return;
+    devMap.path = devMap.path || [];
+    devMap.obstacles = devMap.obstacles || [];
+
+    if (devTool === 'waypoint') {
+      const last = devMap.path[devMap.path.length - 1];
+      const already = devMap.path.some(([pc, pr]) => pc === c && pr === r);
+      if (already) return;
+      if (!last || Math.abs(c - last[0]) + Math.abs(r - last[1]) === 1) {
+        devMap.obstacles = devMap.obstacles.filter(([oc, orr]) => !(oc === c && orr === r));
+        devMap.path.push([c, r]);
+      } else {
+        showToast('Wegpunkt muss benachbart sein.');
+      }
+    } else if (devTool === 'start') {
+      devMap.obstacles = devMap.obstacles.filter(([oc, orr]) => !(oc === c && orr === r));
+      devMap.path = devMap.path.filter(([pc, pr]) => !(pc === c && pr === r));
+      devMap.path.unshift([c, r]);
+    } else if (devTool === 'end') {
+      devMap.obstacles = devMap.obstacles.filter(([oc, orr]) => !(oc === c && orr === r));
+      devMap.path = devMap.path.filter(([pc, pr]) => !(pc === c && pr === r));
+      devMap.path.push([c, r]);
+    } else if (devTool === 'obstacle') {
+      devMap.path = devMap.path.filter(([pc, pr]) => !(pc === c && pr === r));
+      if (!devMap.obstacles.some(([oc, orr]) => oc === c && orr === r)) {
+        devMap.obstacles.push([c, r]);
+      }
+    } else if (devTool === 'free' || devTool === 'erase') {
+      devMap.path = devMap.path.filter(([pc, pr]) => !(pc === c && pr === r));
+      devMap.obstacles = devMap.obstacles.filter(([oc, orr]) => !(oc === c && orr === r));
+    }
+    renderValidation();
+    drawDevMap();
+  }
+
+  function getDevCell(e) {
+    const rect = devCanvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (devCanvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (devCanvas.height / rect.height);
+    const baseTile = 54 * devZoom;
+    return { c: Math.floor(x / baseTile), r: Math.floor(y / baseTile) };
+  }
+
+  devCanvas.addEventListener('pointerdown', (e) => {
+    pushDevUndo();
+    devPointerDown = true;
+    const { c, r } = getDevCell(e);
+    applyDevToolAt(c, r);
+  });
+  devCanvas.addEventListener('pointermove', (e) => {
+    const { c, r } = getDevCell(e);
+    const ro = document.getElementById('dev-coord-readout');
+    if (ro) ro.textContent = `Koordinate: (${c}, ${r})`;
+    if (devPointerDown && (devTool === 'waypoint' || devTool === 'obstacle' || devTool === 'erase' || devTool === 'free')) {
+      applyDevToolAt(c, r);
+    }
+  });
+  window.addEventListener('pointerup', () => { devPointerDown = false; });
+
+  // Wire all buttons reliably
+  safeOn('btn-menu-story', 'click', () => showScreen('map'));
+  safeOn('btn-menu-endless', 'click', () => startGame('endless', 1));
+  safeOn('btn-menu-continue', 'click', () => {
+    if (save.lastLevel) startGame('story', save.lastLevel);
+  });
+  safeOn('btn-menu-stats', 'click', () => showScreen('stats'));
+  safeOn('btn-menu-settings', 'click', () => showScreen('settings'));
+
+  safeOn('btn-open-dev', 'click', () => {
+    document.getElementById('input-dev-pass').value = '';
+    document.getElementById('modal-dev-auth').classList.add('active');
+  });
+  safeOn('btn-dev-cancel', 'click', () => {
+    document.getElementById('modal-dev-auth').classList.remove('active');
+  });
+  safeOn('btn-dev-login', 'click', () => {
+    const pw = document.getElementById('input-dev-pass').value;
+    if (pw === DEV_CONFIG.password) {
+      document.getElementById('modal-dev-auth').classList.remove('active');
+      showToast('Developer-Mode aktiviert');
+      showScreen('dev');
+    } else {
+      showToast('Falsches Passwort');
+    }
+  });
+
+  safeOn('btn-map-back', 'click', () => showScreen('menu'));
+  safeOn('btn-stats-back', 'click', () => showScreen(prevScreen === 'game' ? 'game' : 'menu'));
+  safeOn('btn-settings-back', 'click', () => showScreen(prevScreen === 'game' ? 'game' : 'menu'));
+
+  safeOn('btn-theme-dark', 'click', () => { save.theme = 'dark'; persist(); applyTheme(); });
+  safeOn('btn-theme-white', 'click', () => { save.theme = 'white'; persist(); applyTheme(); });
+  safeOn('btn-faction-white', 'click', () => { save.defenderColor = 'white'; persist(); applyTheme(); renderShop(); });
+  safeOn('btn-faction-black', 'click', () => { save.defenderColor = 'black'; persist(); applyTheme(); renderShop(); });
+  safeOn('btn-toggle-music', 'click', () => { save.audio.musicOn = !save.audio.musicOn; persist(); applyTheme(); });
+  safeOn('btn-toggle-sfx', 'click', () => { save.audio.sfxOn = !save.audio.sfxOn; persist(); applyTheme(); });
+  safeOn('vol-music', 'input', (e) => { save.audio.musicVol = +e.target.value; persist(); });
+  safeOn('vol-sfx', 'input', (e) => { save.audio.sfxVol = +e.target.value; persist(); });
+
+  safeOn('btn-tutorial-dismiss', 'click', () => {
+    document.getElementById('tutorial-banner').style.display = 'none';
+  });
+
+  safeOn('btn-start-wave', 'click', startWave);
+  safeOn('btn-insp-upgrade', 'click', () => {
+    if (!selectedUnit || phase !== 'prep' || selectedUnit.level >= 3) return;
+    const st = getUnitStats(selectedUnit);
+    if (gold < st.upgradeCost) return;
+    gold -= st.upgradeCost;
+    selectedUnit.level++;
+    usedUpgradesInRun = true;
+    playTone(720, 0.1, 'triangle');
+    renderChallenges();
+    updateHUD(); updateInspector();
+  });
+  safeOn('btn-insp-move', 'click', () => {
+    if (!selectedUnit || phase !== 'prep') return;
+    movingUnit = selectedUnit;
+    selectedShopType = null;
+    showToast('Tippe auf ein freies Zielfeld.');
+  });
+  safeOn('btn-insp-sell', 'click', () => {
+    if (!selectedUnit || phase !== 'prep') return;
+    const st = getUnitStats(selectedUnit);
+    gold += st.sellValue;
+    units = units.filter(u => u !== selectedUnit);
+    selectedUnit = null;
+    playTone(260, 0.08);
+    renderChallenges();
+    updateHUD(); updateInspector();
+  });
+
+  safeOn('btn-dlg-next', 'click', showNextDialogLine);
+  safeOn('btn-dlg-skip', 'click', closeDialog);
+
+  safeOn('btn-game-pause', 'click', () => {
+    document.getElementById('modal-pause').classList.add('active');
+  });
+  safeOn('btn-pause-resume', 'click', () => {
+    document.getElementById('modal-pause').classList.remove('active');
+  });
+  safeOn('btn-pause-settings', 'click', () => {
+    document.getElementById('modal-pause').classList.remove('active');
+    showScreen('settings');
+  });
+  safeOn('btn-pause-map', 'click', () => {
+    document.getElementById('modal-pause').classList.remove('active');
+    if (mode === 'devtest') showScreen('dev');
+    else showScreen('map');
+  });
+  safeOn('btn-pause-menu', 'click', () => {
+    document.getElementById('modal-pause').classList.remove('active');
+    showScreen('menu');
+  });
+
+  safeOn('btn-res-next', 'click', () => {
+    document.getElementById('modal-result').classList.remove('active');
+    startGame('story', currentLevel + 1);
+  });
+  safeOn('btn-res-retry', 'click', () => {
+    document.getElementById('modal-result').classList.remove('active');
+    startGame(mode, currentLevel, mode === 'devtest' ? devMap : null);
+  });
+  safeOn('btn-res-map', 'click', () => {
+    document.getElementById('modal-result').classList.remove('active');
+    if (mode === 'devtest') showScreen('dev');
+    else showScreen('map');
+  });
+
+  // Dev buttons
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      devTool = btn.dataset.tool || 'waypoint';
+    });
+  });
+
+  safeOn('dev-level-select', 'change', (e) => {
+    const lvl = Number(e.target.value);
+    devMap = JSON.parse(JSON.stringify(mapsStore[lvl] || buildDefaultStoryMaps()[lvl]));
+    devUndoStack = [];
+    syncDevInputs();
+  });
+  safeOn('dev-map-name', 'input', (e) => { if (devMap) devMap.name = e.target.value; });
+  safeOn('dev-map-type', 'change', (e) => { if (devMap) devMap.type = e.target.value; });
+  safeOn('dev-grid-cols', 'change', (e) => {
+    if (!devMap) return;
+    pushDevUndo();
+    devMap.cols = Math.max(8, Math.min(14, Number(e.target.value) || 10));
+    syncDevInputs();
+  });
+  safeOn('dev-grid-rows', 'change', (e) => {
+    if (!devMap) return;
+    pushDevUndo();
+    devMap.rows = Math.max(6, Math.min(10, Number(e.target.value) || 7));
+    syncDevInputs();
+  });
+  safeOn('btn-dev-zoom-in', 'click', () => { devZoom = Math.min(1.6, +(devZoom + 0.15).toFixed(2)); syncDevInputs(); });
+  safeOn('btn-dev-zoom-out', 'click', () => { devZoom = Math.max(0.65, +(devZoom - 0.15).toFixed(2)); syncDevInputs(); });
+  safeOn('btn-dev-zoom-reset', 'click', () => { devZoom = 1; syncDevInputs(); });
+
+  safeOn('btn-dev-undo', 'click', () => {
+    if (devUndoStack.length === 0) { showToast('Nichts zum Rückgängigmachen'); return; }
+    devMap = JSON.parse(devUndoStack.pop());
+    syncDevInputs();
+  });
+  safeOn('btn-dev-new-map', 'click', () => {
+    pushDevUndo();
+    devMap = { id: 'custom-' + Date.now(), name: 'Neue Map', type: 'A', cols: 10, rows: 7, path: [[0,3],[1,3],[2,3]], path2: [], obstacles: [] };
+    syncDevInputs();
+  });
+  safeOn('btn-dev-dup-map', 'click', () => {
+    if (!devMap) return;
+    devMap = { ...JSON.parse(JSON.stringify(devMap)), id: 'copy-' + Date.now(), name: (devMap.name || 'Map') + ' (Kopie)' };
+    syncDevInputs();
+    showToast('Map dupliziert');
+  });
+  safeOn('btn-dev-reset-map', 'click', () => {
+    const lvl = Number(document.getElementById('dev-level-select').value || 1);
+    pushDevUndo();
+    devMap = JSON.parse(JSON.stringify(buildDefaultStoryMaps()[lvl]));
+    syncDevInputs();
+    showToast('Standard-Map wiederhergestellt');
+  });
+  safeOn('btn-dev-discard-map', 'click', () => {
+    const lvl = Number(document.getElementById('dev-level-select').value || 1);
+    devMap = JSON.parse(JSON.stringify(mapsStore[lvl] || buildDefaultStoryMaps()[lvl]));
+    devUndoStack = [];
+    syncDevInputs();
+    showToast('Ungespeicherte Änderungen verworfen');
+  });
+  safeOn('btn-dev-save-map', 'click', () => {
+    if (!devMap) return;
+    const lvl = Number(document.getElementById('dev-level-select').value || 1);
+    mapsStore[lvl] = JSON.parse(JSON.stringify(devMap));
+    persistMaps();
+    showToast(`Map für Level ${lvl} gespeichert`);
+  });
+  safeOn('btn-dev-assign-level', 'click', () => {
+    if (!devMap) return;
+    const val = validateMap(devMap);
+    if (!val.valid) {
+      showToast('Map ist ungültig – bitte Fehler beheben');
+      return;
+    }
+    const lvl = Number(document.getElementById('dev-level-select').value || 1);
+    mapsStore[lvl] = JSON.parse(JSON.stringify(devMap));
+    persistMaps();
+    showToast(`Map erfolgreich Level ${lvl} zugewiesen`);
+  });
+  safeOn('btn-dev-test-play', 'click', () => {
+    if (!devMap) return;
+    const val = validateMap(devMap);
+    if (!val.valid) {
+      showToast('Route ungültig – Testmodus benötigt gültige Route');
+      return;
+    }
+    const lvl = Number(document.getElementById('dev-level-select').value || 1);
+    startGame('devtest', lvl, devMap);
+  });
+  safeOn('btn-dev-exit', 'click', () => {
+    showScreen('menu');
+    showToast('Developer-Mode beendet');
+  });
+  safeOn('btn-dev-export', 'click', () => {
+    if (!devMap) return;
+    document.getElementById('dev-json-io').value = JSON.stringify(devMap, null, 2);
+    showToast('JSON exportiert');
+  });
+  safeOn('btn-dev-import', 'click', () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('dev-json-io').value);
+      const val = validateMap(parsed);
+      if (!val.valid) {
+        showToast('Importierte Map ist ungültig');
+        return;
+      }
+      pushDevUndo();
+      devMap = parsed;
+      syncDevInputs();
+      showToast('JSON erfolgreich importiert');
+    } catch {
+      showToast('Ungültiges JSON-Format');
+    }
+  });
+
+
+  // =========================================================
+  // LOKALISIERUNGSSYSTEM & DEV-LOKALISIERUNGSEDITOR (ISOLIERT)
+  // =========================================================
+  const LOC_STORAGE_KEY = 'chess_defense_loc_v1';
+  const LOC_BACKUP_KEY = 'chess_defense_loc_backup_v1';
+
+  function buildDefaultLocData() {
+    return {
+      activeLang: 'de',
+      languages: {
+        de: 'Deutsch (Referenz)',
+        en: 'English'
+      },
+      entries: [
+        // Hauptmenü
+        { key: 'menu.title', cat: 'Hauptmenü', de: 'CHESS DEFENSE', tr: { en: 'CHESS DEFENSE' } },
+        { key: 'menu.subtitle', cat: 'Hauptmenü', de: 'Strategisches 2D-Tower-Defense auf dem Schachbrett', tr: { en: 'Strategic 2D Tower Defense on the Chessboard' } },
+        { key: 'menu.story', cat: 'Hauptmenü', de: 'Story-Modus (20 Level)', tr: { en: 'Story Mode (20 Levels)' } },
+        { key: 'menu.endless', cat: 'Hauptmenü', de: 'Endlos-Modus', tr: { en: 'Endless Mode' } },
+        { key: 'menu.continue', cat: 'Hauptmenü', de: 'Fortsetzen', tr: { en: 'Continue' } },
+        { key: 'menu.stats', cat: 'Hauptmenü', de: 'Statistiken', tr: { en: 'Statistics' } },
+        { key: 'menu.settings', cat: 'Hauptmenü', de: 'Einstellungen', tr: { en: 'Settings' } },
+        // Königreiche & Levelauswahl
+        { key: 'map.back', cat: 'Levelauswahl', de: '← Hauptmenü', tr: { en: '← Main Menu' } },
+        { key: 'world.1.name', cat: 'Königreiche', de: 'Welt 1: Die Schlacht der 64 Felder', tr: { en: 'World 1: Battle of the 64 Squares' } },
+        { key: 'map.hint', cat: 'Levelauswahl', de: 'Wähle ein freigeschaltetes Level. In Welle 1 jedes Levels erscheinen ausschließlich Bauern.', tr: { en: 'Choose an unlocked level. Wave 1 spawns pawns only.' } },
+        // Figuren
+        { key: 'unit.pawn.name', cat: 'Figuren', de: 'Bauer', tr: { en: 'Pawn' } },
+        { key: 'unit.rook.name', cat: 'Figuren', de: 'Turm', tr: { en: 'Rook' } },
+        { key: 'unit.knight.name', cat: 'Figuren', de: 'Springer', tr: { en: 'Knight' } },
+        { key: 'unit.bishop.name', cat: 'Figuren', de: 'Läufer', tr: { en: 'Bishop' } },
+        { key: 'unit.queen.name', cat: 'Figuren', de: 'Dame', tr: { en: 'Queen' } },
+        { key: 'unit.king.name', cat: 'Figuren', de: 'König', tr: { en: 'King' } },
+        { key: 'unit.king.desc', cat: 'Figuren', de: 'Verstärkt benachbarte Verteidiger durch seine Buff-Aura (+35% Schaden & Tempo).', tr: { en: 'Boosts nearby defenders with a buff aura (+35% damage & speed).' } },
+        // Gegner
+        { key: 'enemy.pawn.name', cat: 'Gegner', de: 'Bauer', tr: { en: 'Pawn' } },
+        { key: 'enemy.rook.name', cat: 'Gegner', de: 'Turm', tr: { en: 'Rook' } },
+        { key: 'enemy.knight.name', cat: 'Gegner', de: 'Springer', tr: { en: 'Knight' } },
+        { key: 'enemy.bishop.name', cat: 'Gegner', de: 'Läufer', tr: { en: 'Bishop' } },
+        { key: 'enemy.queen.name', cat: 'Gegner', de: 'Dame', tr: { en: 'Queen' } },
+        { key: 'enemy.king.name', cat: 'Gegner', de: 'Boss-König', tr: { en: 'Boss King' } },
+        // Upgrades & Spiel
+        { key: 'game.start_wave', cat: 'Upgrades', de: '▶ Welle starten', tr: { en: '▶ Start Wave' } },
+        { key: 'game.upgrade', cat: 'Upgrades', de: 'Upgrade', tr: { en: 'Upgrade' } },
+        { key: 'game.move', cat: 'Upgrades', de: 'Bewegen', tr: { en: 'Move' } },
+        { key: 'game.sell', cat: 'Upgrades', de: 'Verkaufen', tr: { en: 'Sell' } },
+        { key: 'game.pause', cat: 'Story', de: '⏸ Pause', tr: { en: '⏸ Pause' } },
+        // Einstellungen
+        { key: 'settings.title', cat: 'Einstellungen', de: 'Einstellungen', tr: { en: 'Settings' } },
+        { key: 'settings.theme', cat: 'Einstellungen', de: 'Darstellung', tr: { en: 'Appearance' } },
+        { key: 'settings.audio', cat: 'Einstellungen', de: 'Audio', tr: { en: 'Audio' } },
+        // Tutorial
+        { key: 'tutorial.lvl1', cat: 'Tutorial', de: 'Tutorial: Wähle den Bauern im Shop und klicke auf ein freies Feld neben der Route. Starte danach die Welle.', tr: { en: 'Tutorial: Pick the pawn in the shop and click a free tile next to the path. Then start the wave.' } },
+        { key: 'tutorial.dismiss', cat: 'Tutorial', de: 'Ausblenden', tr: { en: 'Dismiss' } },
+        // Spielende (Sieg / Niederlage / Game Over)
+        { key: 'result.win', cat: 'Spielende', de: 'Level abgeschlossen!', tr: { en: 'Level Complete!' } },
+        { key: 'result.lose', cat: 'Spielende', de: 'Niederlage', tr: { en: 'Defeat' } },
+        { key: 'result.next', cat: 'Spielende', de: 'Nächstes Level', tr: { en: 'Next Level' } },
+        { key: 'result.retry', cat: 'Spielende', de: 'Nochmal spielen', tr: { en: 'Play Again' } },
+        // Dialoge
+        { key: 'dialog.lvl1', cat: 'Dialoge', de: 'Willkommen auf dem Schachbrett! Setze Bauern an den Weg, um die ersten Angreifer aufzuhalten.', tr: { en: 'Welcome to the chessboard! Place pawns along the path to stop the first attackers.' } },
+        { key: 'dialog.lvl20', cat: 'Dialoge', de: 'Die finale Schlacht beginnt! Der gegnerische König führt den letzten Sturm an.', tr: { en: 'The final battle begins! The enemy king leads the last assault.' } },
+        // Hinweise & Fehlermeldungen
+        { key: 'msg.no_gold', cat: 'Hinweise', de: 'Nicht genug Gold!', tr: { en: 'Not enough gold!' } },
+        { key: 'msg.invalid_tile', cat: 'Hinweise', de: 'Hier kann keine Figur platziert werden.', tr: { en: 'Cannot place a unit here.' } },
+        { key: 'msg.wrong_pass', cat: 'Hinweise', de: 'Falsches Passwort', tr: { en: 'Wrong password' } }
+      ]
+    };
+  }
+
+  function loadLocData() {
+    const def = buildDefaultLocData();
+    try {
+      const raw = localStorage.getItem(LOC_STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        activeLang: parsed.activeLang || 'de',
+        languages: { ...def.languages, ...(parsed.languages || {}) },
+        entries: Array.isArray(parsed.entries) && parsed.entries.length > 0 ? parsed.entries : def.entries
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  let locData = loadLocData();
+  let locEditorLang = locData.activeLang || 'de';
+
+  function persistLocData() {
+    try {
+      const prev = localStorage.getItem(LOC_STORAGE_KEY);
+      if (prev) localStorage.setItem(LOC_BACKUP_KEY, prev);
+      localStorage.setItem(LOC_STORAGE_KEY, JSON.stringify(locData));
+    } catch {}
+  }
+
+  // Übersetzungsfunktion mit automatischem Fallback auf Deutsch
+  function t(key, fallbackDe) {
+    const entry = locData.entries.find(e => e.key === key);
+    if (!entry) return fallbackDe || '';
+    const lang = locData.activeLang || 'de';
+    if (lang === 'de') return entry.de || fallbackDe || '';
+    const val = entry.tr && typeof entry.tr[lang] === 'string' ? entry.tr[lang].trim() : '';
+    return val.length > 0 ? val : (entry.de || fallbackDe || '');
+  }
+
+  function applyLocalizationToDOM() {
+    const setTxt = (id, key) => {
+      const el = document.getElementById(id);
+      if (el) {
+        const val = t(key, el.textContent);
+        if (val) el.textContent = val;
+      }
+    };
+    setTxt('btn-menu-story', 'menu.story');
+    setTxt('btn-menu-continue', 'menu.continue');
+    setTxt('btn-menu-stats', 'menu.stats');
+    setTxt('btn-menu-settings', 'menu.settings');
+    setTxt('btn-map-back', 'map.back');
+    setTxt('btn-start-wave', 'game.start_wave');
+    setTxt('btn-insp-move', 'game.move');
+    setTxt('btn-game-pause', 'game.pause');
+    setTxt('btn-tutorial-dismiss', 'tutorial.dismiss');
+    setTxt('btn-res-next', 'result.next');
+    setTxt('btn-res-retry', 'result.retry');
+  }
+
+  function switchDevTab(tab) {
+    const mapView = document.querySelector('#screen-dev .dev-layout');
+    const wavesView = document.getElementById('dev-waves-view');
+    const unitsView = document.getElementById('dev-units-view');
+    const dlgView = document.getElementById('dev-dlg-view');
+    const locView = document.getElementById('dev-loc-view');
+
+    const btnMap = document.getElementById('btn-dev-tab-map');
+    const btnWaves = document.getElementById('btn-dev-tab-waves');
+    const btnUnits = document.getElementById('btn-dev-tab-units');
+    const btnDlg = document.getElementById('btn-dev-tab-dlg');
+    const btnLoc = document.getElementById('btn-dev-tab-loc');
+
+    if (mapView) mapView.style.display = tab === 'map' ? 'grid' : 'none';
+    if (wavesView) wavesView.style.display = tab === 'waves' ? 'grid' : 'none';
+    if (unitsView) unitsView.style.display = tab === 'units' ? 'block' : 'none';
+    if (dlgView) dlgView.style.display = tab === 'dlg' ? 'grid' : 'none';
+    if (locView) locView.style.display = tab === 'loc' ? 'grid' : 'none';
+
+    btnMap?.classList.toggle('active', tab === 'map');
+    btnWaves?.classList.toggle('active', tab === 'waves');
+    btnUnits?.classList.toggle('active', tab === 'units');
+    btnDlg?.classList.toggle('active', tab === 'dlg');
+    btnLoc?.classList.toggle('active', tab === 'loc');
+
+    if (tab === 'waves') renderWaveEditor();
+    if (tab === 'units') renderUnitManager();
+    if (tab === 'dlg') renderDialogEditor();
+    if (tab === 'loc') renderLocEditor();
+  }
+
+  function renderLocLangList() {
+    const box = document.getElementById('loc-lang-list');
+    if (!box) return;
+    box.innerHTML = '';
+    Object.entries(locData.languages).forEach(([code, name]) => {
+      const row = document.createElement('div');
+      row.className = 'loc-lang-item' + (code === locEditorLang ? ' active' : '');
+      const left = document.createElement('div');
+      left.style.cursor = 'pointer';
+      left.style.flex = '1';
+      left.innerHTML = `<strong>${code.toUpperCase()}</strong> – ${name}` + (code === locData.activeLang ? ' <span style="color:var(--success);font-weight:700;">(Aktiv)</span>' : '');
+      left.addEventListener('click', () => {
+        locEditorLang = code;
+        locData.activeLang = code;
+        applyLocalizationToDOM();
+        renderLocEditor();
+      });
+
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '4px';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-sm';
+      editBtn.textContent = '✎';
+      editBtn.title = 'Sprachname bearbeiten';
+      editBtn.addEventListener('click', () => {
+        const nextName = prompt(`Neuer Name für "${code}":`, name);
+        if (nextName && nextName.trim()) {
+          locData.languages[code] = nextName.trim();
+          renderLocLangList();
+        }
+      });
+      actions.appendChild(editBtn);
+
+      if (code !== 'de') {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-sm btn-danger';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Sprache entfernen';
+        delBtn.addEventListener('click', () => {
+          if (!confirm(`Sprache "${name}" (${code}) wirklich entfernen?`)) return;
+          delete locData.languages[code];
+          if (locEditorLang === code) locEditorLang = 'de';
+          if (locData.activeLang === code) locData.activeLang = 'de';
+          applyLocalizationToDOM();
+          renderLocEditor();
+        });
+        actions.appendChild(delBtn);
+      }
+
+      row.appendChild(left);
+      row.appendChild(actions);
+      box.appendChild(row);
+    });
+  }
+
+  function renderLocCatFilter() {
+    const sel = document.getElementById('loc-cat-filter');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const cats = Array.from(new Set(locData.entries.map(e => e.cat || 'Sonstige'))).sort();
+    sel.innerHTML = '<option value="ALL">Alle Kategorien</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    sel.value = cats.includes(prev) ? prev : 'ALL';
+  }
+
+  function renderLocEditor() {
+    renderLocLangList();
+    renderLocCatFilter();
+
+    const tbody = document.getElementById('loc-table-body');
+    const colHdr = document.getElementById('loc-col-target-lang');
+    const statsEl = document.getElementById('loc-stats');
+    if (!tbody) return;
+
+    const lang = locEditorLang || 'de';
+    if (colHdr) colHdr.textContent = `Übersetzung (${lang.toUpperCase()})`;
+
+    const query = (document.getElementById('loc-search')?.value || '').trim().toLowerCase();
+    const catFilter = document.getElementById('loc-cat-filter')?.value || 'ALL';
+    const onlyMissing = !!document.getElementById('loc-only-missing')?.checked;
+
+    let missingCount = 0;
+    locData.entries.forEach(e => {
+      if (lang !== 'de') {
+        const v = (e.tr && e.tr[lang]) ? e.tr[lang].trim() : '';
+        if (!v) missingCount++;
+      }
+    });
+    if (statsEl) {
+      statsEl.textContent = `${locData.entries.length} Einträge • ${lang === 'de' ? 'Referenzsprache' : `${missingCount} fehlend in ${lang.toUpperCase()}`}`;
+    }
+
+    tbody.innerHTML = '';
+    const filtered = locData.entries.filter(e => {
+      if (catFilter !== 'ALL' && e.cat !== catFilter) return false;
+      const trVal = lang === 'de' ? e.de : ((e.tr && e.tr[lang]) || '');
+      const isMissing = lang !== 'de' && trVal.trim().length === 0;
+      if (onlyMissing && !isMissing) return false;
+      if (query) {
+        const hay = `${e.key} ${e.cat} ${e.de} ${trVal}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    filtered.forEach(entry => {
+      const tr = document.createElement('tr');
+      const trVal = lang === 'de' ? entry.de : ((entry.tr && entry.tr[lang]) || '');
+      const isMissing = lang !== 'de' && trVal.trim().length === 0;
+
+      const tdKey = document.createElement('td');
+      tdKey.innerHTML = `<div style="font-family:monospace;font-size:11px;word-break:break-all;">${entry.key}</div><span class="loc-badge-cat">${entry.cat}</span>` + (isMissing ? '<div class="loc-badge-missing">Fehlt (Fallback: DE)</div>' : '');
+
+      const tdDe = document.createElement('td');
+      const deInput = document.createElement('textarea');
+      deInput.rows = 2;
+      deInput.value = entry.de || '';
+      deInput.addEventListener('input', () => { entry.de = deInput.value; });
+      tdDe.appendChild(deInput);
+
+      const tdTr = document.createElement('td');
+      if (lang === 'de') {
+        tdTr.innerHTML = '<span style="color:var(--text-muted);font-size:11px;">Referenztext links bearbeiten</span>';
+      } else {
+        const trInput = document.createElement('textarea');
+        trInput.rows = 2;
+        trInput.value = trVal;
+        trInput.placeholder = entry.de || 'Übersetzung eingeben...';
+        trInput.addEventListener('input', () => {
+          if (!entry.tr) entry.tr = {};
+          entry.tr[lang] = trInput.value;
+        });
+        tdTr.appendChild(trInput);
+      }
+
+      const tdAct = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-danger btn-sm';
+      delBtn.textContent = 'Löschen';
+      delBtn.addEventListener('click', () => {
+        if (!confirm(`Eintrag "${entry.key}" wirklich löschen?`)) return;
+        locData.entries = locData.entries.filter(x => x.key !== entry.key);
+        renderLocEditor();
+      });
+      tdAct.appendChild(delBtn);
+
+      tr.appendChild(tdKey);
+      tr.appendChild(tdDe);
+      tr.appendChild(tdTr);
+      tr.appendChild(tdAct);
+      tbody.appendChild(tr);
+    });
+  }
+
+  safeOn('btn-dev-tab-map', 'click', () => switchDevTab('map'));
+  safeOn('btn-dev-tab-loc', 'click', () => switchDevTab('loc'));
+  safeOn('loc-search', 'input', renderLocEditor);
+  safeOn('loc-cat-filter', 'change', renderLocEditor);
+  safeOn('loc-only-missing', 'change', renderLocEditor);
+
+  safeOn('btn-loc-add-lang', 'click', () => {
+    const code = (document.getElementById('loc-new-lang-code').value || '').trim().toLowerCase();
+    const name = (document.getElementById('loc-new-lang-name').value || '').trim();
+    if (!code || !name) { showToast('Bitte Sprachcode und Name angeben.'); return; }
+    if (locData.languages[code]) { showToast('Sprachcode existiert bereits.'); return; }
+    locData.languages[code] = name;
+    locEditorLang = code;
+    document.getElementById('loc-new-lang-code').value = '';
+    document.getElementById('loc-new-lang-name').value = '';
+    renderLocEditor();
+    showToast(`Sprache "${name}" hinzugefügt.`);
+  });
+
+  safeOn('btn-loc-add-entry', 'click', () => {
+    const key = (document.getElementById('loc-add-key').value || '').trim();
+    const cat = document.getElementById('loc-add-cat').value || 'Hinweise';
+    const de = (document.getElementById('loc-add-de').value || '').trim();
+    const trVal = (document.getElementById('loc-add-tr').value || '').trim();
+    if (!key || !de) { showToast('Schlüssel und deutscher Referenztext sind erforderlich.'); return; }
+    if (locData.entries.some(e => e.key === key)) { showToast('Schlüssel existiert bereits.'); return; }
+    const tr = {};
+    if (locEditorLang !== 'de' && trVal) tr[locEditorLang] = trVal;
+    locData.entries.push({ key, cat, de, tr });
+    document.getElementById('loc-add-key').value = '';
+    document.getElementById('loc-add-de').value = '';
+    document.getElementById('loc-add-tr').value = '';
+    renderLocEditor();
+    showToast('Neuer Eintrag hinzugefügt.');
+  });
+
+  safeOn('btn-loc-save', 'click', () => {
+    persistLocData();
+    applyLocalizationToDOM();
+    renderLocEditor();
+    showToast('Lokalisierung gespeichert.');
+  });
+
+  safeOn('btn-loc-reset', 'click', () => {
+    if (!confirm('Ungespeicherte Änderungen verwerfen und gespeicherten Stand laden?')) return;
+    locData = loadLocData();
+    locEditorLang = locData.activeLang || 'de';
+    applyLocalizationToDOM();
+    renderLocEditor();
+    showToast('Änderungen zurückgesetzt.');
+  });
+
+  safeOn('btn-loc-export', 'click', () => {
+    document.getElementById('loc-json-io').value = JSON.stringify(locData, null, 2);
+    showToast('Lokalisierung als JSON exportiert.');
+  });
+
+  safeOn('btn-loc-import', 'click', () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('loc-json-io').value);
+      if (!parsed || !parsed.languages || !Array.isArray(parsed.entries)) {
+        showToast('Ungültiges Lokalisierungs-JSON.');
+        return;
+      }
+      locData = parsed;
+      locEditorLang = locData.activeLang || 'de';
+      persistLocData();
+      applyLocalizationToDOM();
+      renderLocEditor();
+      showToast('Lokalisierung importiert & gespeichert.');
+    } catch {
+      showToast('Fehler beim Lesen des JSON.');
+    }
+  });
+
+
+  // =========================================================
+  // LEVEL-EDITOR: WELLENEDITOR & FIGURENVERWALTUNG (ISOLIERT)
+  // =========================================================
+  let selectedWaveIdx = 0;
+
+  function buildDefaultWavesForLevel(lvl) {
+    const count = lvl <= 3 ? 3 : Math.min(7, 3 + Math.floor(lvl / 4));
+    const waves = [];
+    for (let i = 0; i < count; i++) {
+      const wNum = i + 1;
+      const groups = [];
+      if (wNum === 1) {
+        groups.push({ type: 'pawn', count: lvl <= 3 ? 4 + lvl : Math.min(9, 5 + Math.floor(lvl / 4)), hpMul: lvl <= 3 ? 0.85 : 1, spdMul: 0.9 });
+      } else {
+        groups.push({ type: 'pawn', count: 4 + wNum, hpMul: +(1 + i * 0.1).toFixed(2), spdMul: 1 });
+        if (lvl >= 3) groups.push({ type: 'rook', count: Math.max(1, Math.floor(wNum / 2)), hpMul: 1, spdMul: 1 });
+        if (lvl >= 6) groups.push({ type: 'knight', count: Math.max(1, Math.floor(wNum / 2)), hpMul: 1, spdMul: 1 });
+        if (lvl >= 9) groups.push({ type: 'bishop', count: 1, hpMul: 1, spdMul: 1 });
+        if (lvl >= 13 && wNum >= 3) groups.push({ type: 'queen', count: 1, hpMul: 1, spdMul: 1 });
+        if (lvl === 20 && wNum === count) groups.push({ type: 'king', count: 1, hpMul: 1, spdMul: 1 });
+      }
+      waves.push({
+        id: 'w-' + Date.now() + '-' + i,
+        name: wNum === 1 ? 'Bauern-Vorhut' : (lvl === 20 && wNum === count ? 'Boss-Welle' : `Welle ${wNum}`),
+        enabled: true,
+        startDelay: wNum === 1 ? 0 : 1,
+        spawnInterval: wNum === 1 ? 1.1 : Math.max(0.45, +(1.0 - lvl * 0.012).toFixed(2)),
+        groups
+      });
+    }
+    return waves;
+  }
+
+  function buildDefaultAllowedUnitsForLevel(lvl) {
+    return Object.entries(UNIT_DEFS)
+      .filter(([, def]) => def.unlock <= lvl)
+      .map(([key]) => key);
+  }
+
+  function ensureDevMapLevelConfig() {
+    if (!devMap) return;
+    const lvl = Number(document.getElementById('dev-level-select')?.value || 1);
+    if (!Array.isArray(devMap.customWaves)) {
+      devMap.customWaves = buildDefaultWavesForLevel(lvl);
+    }
+    if (!Array.isArray(devMap.allowedUnits)) {
+      devMap.allowedUnits = buildDefaultAllowedUnitsForLevel(lvl);
+    }
+  }
+
+  function summarizeWave(w) {
+    const groups = Array.isArray(w.groups) ? w.groups : [];
+    const total = groups.reduce((s, g) => s + Math.max(0, Math.floor(Number(g.count) || 0)), 0);
+    const comp = groups
+      .filter(g => (Number(g.count) || 0) > 0)
+      .map(g => `${g.count}× ${(ENEMY_DEFS[g.type]?.name || g.type)}`)
+      .join(', ') || 'Keine Gegner';
+    return { total, comp };
+  }
+
+  function renderWaveEditor() {
+    ensureDevMapLevelConfig();
+    if (!devMap) return;
+    const lvl = Number(document.getElementById('dev-level-select')?.value || 1);
+    const info = document.getElementById('wave-editor-lvl-info');
+    if (info) info.textContent = `Level ${lvl} • ${devMap.name || 'Map'} (${devMap.customWaves.length} Wellen)`;
+
+    const listBox = document.getElementById('wave-list-container');
+    if (!listBox) return;
+    listBox.innerHTML = '';
+
+    if (selectedWaveIdx >= devMap.customWaves.length) {
+      selectedWaveIdx = Math.max(0, devMap.customWaves.length - 1);
+    }
+
+    devMap.customWaves.forEach((w, idx) => {
+      const { total, comp } = summarizeWave(w);
+      const item = document.createElement('div');
+      item.className = 'wave-list-item' + (idx === selectedWaveIdx ? ' active' : '') + (w.enabled === false ? ' disabled' : '');
+      item.innerHTML = `
+        <div class="wave-list-head">
+          <strong>#${idx + 1} ${w.name || `Welle ${idx + 1}`}</strong>
+          <span style="font-size:11px;color:${w.enabled === false ? 'var(--danger)' : 'var(--success)'};">${w.enabled === false ? 'Aus' : `${total} Gegn.`}</span>
+        </div>
+        <div style="color:var(--text-muted);font-size:11px;">${comp}</div>
+      `;
+      item.addEventListener('click', () => {
+        selectedWaveIdx = idx;
+        renderWaveEditor();
+      });
+      listBox.appendChild(item);
+    });
+
+    const form = document.getElementById('wave-detail-form');
+    const empty = document.getElementById('wave-detail-empty');
+    const title = document.getElementById('wave-detail-title');
+
+    if (devMap.customWaves.length === 0) {
+      if (form) form.style.display = 'none';
+      if (empty) empty.style.display = 'block';
+      if (title) title.textContent = 'Keine Welle ausgewählt';
+      return;
+    }
+
+    const active = devMap.customWaves[selectedWaveIdx];
+    if (form) form.style.display = 'block';
+    if (empty) empty.style.display = 'none';
+    if (title) title.textContent = `Welle ${selectedWaveIdx + 1} bearbeiten`;
+
+    document.getElementById('wave-input-name').value = active.name || '';
+    document.getElementById('wave-input-delay').value = active.startDelay ?? 0;
+    document.getElementById('wave-input-interval').value = active.spawnInterval ?? 0.9;
+    const toggleBtn = document.getElementById('btn-wave-toggle-active');
+    if (toggleBtn) toggleBtn.textContent = active.enabled === false ? 'Aktivieren' : 'Deaktivieren';
+
+    const gBox = document.getElementById('wave-groups-container');
+    gBox.innerHTML = '';
+    (active.groups || []).forEach((g, gi) => {
+      const row = document.createElement('div');
+      row.className = 'wave-comp-row';
+
+      const sel = document.createElement('select');
+      Object.entries(ENEMY_DEFS).forEach(([k, def]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = def.name;
+        if (g.type === k) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener('change', () => { g.type = sel.value; renderWaveEditor(); });
+
+      const cntIn = document.createElement('input');
+      cntIn.type = 'number'; cntIn.min = '1'; cntIn.max = '99'; cntIn.value = g.count ?? 1;
+      cntIn.addEventListener('input', () => { g.count = Math.max(1, Number(cntIn.value) || 1); });
+      cntIn.addEventListener('change', renderWaveEditor);
+
+      const hpIn = document.createElement('input');
+      hpIn.type = 'number'; hpIn.min = '0.1'; hpIn.max = '10'; hpIn.step = '0.1'; hpIn.value = g.hpMul ?? 1;
+      hpIn.addEventListener('input', () => { g.hpMul = Math.max(0.1, Number(hpIn.value) || 1); });
+
+      const spdIn = document.createElement('input');
+      spdIn.type = 'number'; spdIn.min = '0.2'; spdIn.max = '5'; spdIn.step = '0.1'; spdIn.value = g.spdMul ?? 1;
+      spdIn.addEventListener('input', () => { g.spdMul = Math.max(0.2, Number(spdIn.value) || 1); });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-danger btn-sm';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        active.groups.splice(gi, 1);
+        renderWaveEditor();
+      });
+
+      row.appendChild(sel);
+      row.appendChild(cntIn);
+      row.appendChild(hpIn);
+      row.appendChild(spdIn);
+      row.appendChild(delBtn);
+      gBox.appendChild(row);
+    });
+  }
+
+  function renderUnitManager() {
+    ensureDevMapLevelConfig();
+    if (!devMap) return;
+    const lvl = Number(document.getElementById('dev-level-select')?.value || 1);
+    const lbl = document.getElementById('units-editor-lvl-label');
+    if (lbl) lbl.textContent = `Level ${lvl}`;
+
+    const grid = document.getElementById('unit-toggle-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const sym = SYMBOLS[save.defenderColor || 'white'];
+    Object.entries(UNIT_DEFS).forEach(([key, def]) => {
+      const enabled = devMap.allowedUnits.includes(key);
+      const card = document.createElement('div');
+      card.className = 'unit-toggle-card ' + (enabled ? 'enabled' : 'disabled');
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:15px;">${sym[key]} ${def.name}</strong>
+          <span style="font-size:11px;font-weight:700;color:${enabled ? 'var(--success)' : 'var(--danger)'};">${enabled ? 'Verfügbar' : 'Gesperrt'}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);">
+          Kosten: <strong>${def.cost} Gold</strong> • Standard ab Level ${def.unlock}
+        </div>
+      `;
+      const btn = document.createElement('button');
+      btn.className = enabled ? 'btn-sm btn-danger' : 'btn-sm btn-success';
+      btn.textContent = enabled ? 'Für Level deaktivieren' : 'Für Level aktivieren';
+      btn.addEventListener('click', () => {
+        if (enabled) {
+          if (devMap.allowedUnits.length <= 1) {
+            showToast('Mindestens eine Figur muss aktiv bleiben.');
+            return;
+          }
+          devMap.allowedUnits = devMap.allowedUnits.filter(u => u !== key);
+        } else {
+          devMap.allowedUnits.push(key);
+        }
+        renderUnitManager();
+      });
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  // Wire Wave & Unit Editor controls
+  safeOn('btn-dev-tab-waves', 'click', () => switchDevTab('waves'));
+  safeOn('btn-dev-tab-units', 'click', () => switchDevTab('units'));
+
+  safeOn('btn-wave-add', 'click', () => {
+    ensureDevMapLevelConfig();
+    devMap.customWaves.push({
+      id: 'w-' + Date.now(),
+      name: `Welle ${devMap.customWaves.length + 1}`,
+      enabled: true,
+      startDelay: 1,
+      spawnInterval: 0.85,
+      groups: [{ type: 'pawn', count: 5, hpMul: 1, spdMul: 1 }]
+    });
+    selectedWaveIdx = devMap.customWaves.length - 1;
+    renderWaveEditor();
+  });
+
+  safeOn('btn-wave-reset-default', 'click', () => {
+    if (!confirm('Alle Wellen dieses Levels auf die Standard-Wellen zurücksetzen?')) return;
+    const lvl = Number(document.getElementById('dev-level-select')?.value || 1);
+    devMap.customWaves = buildDefaultWavesForLevel(lvl);
+    selectedWaveIdx = 0;
+    renderWaveEditor();
+    showToast('Standard-Wellen geladen.');
+  });
+
+  safeOn('wave-input-name', 'input', (e) => {
+    if (devMap?.customWaves?.[selectedWaveIdx]) {
+      devMap.customWaves[selectedWaveIdx].name = e.target.value;
+    }
+  });
+  safeOn('wave-input-delay', 'change', (e) => {
+    if (devMap?.customWaves?.[selectedWaveIdx]) {
+      devMap.customWaves[selectedWaveIdx].startDelay = Math.max(0, Number(e.target.value) || 0);
+    }
+  });
+  safeOn('wave-input-interval', 'change', (e) => {
+    if (devMap?.customWaves?.[selectedWaveIdx]) {
+      devMap.customWaves[selectedWaveIdx].spawnInterval = Math.max(0.15, Number(e.target.value) || 0.9);
+    }
+  });
+
+  safeOn('btn-wave-add-group', 'click', () => {
+    const w = devMap?.customWaves?.[selectedWaveIdx];
+    if (!w) return;
+    w.groups = w.groups || [];
+    w.groups.push({ type: 'pawn', count: 3, hpMul: 1, spdMul: 1 });
+    renderWaveEditor();
+  });
+
+  safeOn('btn-wave-dup', 'click', () => {
+    const w = devMap?.customWaves?.[selectedWaveIdx];
+    if (!w) return;
+    const copy = JSON.parse(JSON.stringify(w));
+    copy.id = 'w-' + Date.now();
+    copy.name = (w.name || 'Welle') + ' (Kopie)';
+    devMap.customWaves.splice(selectedWaveIdx + 1, 0, copy);
+    selectedWaveIdx++;
+    renderWaveEditor();
+    showToast('Welle dupliziert.');
+  });
+
+  safeOn('btn-wave-toggle-active', 'click', () => {
+    const w = devMap?.customWaves?.[selectedWaveIdx];
+    if (!w) return;
+    w.enabled = w.enabled === false ? true : false;
+    renderWaveEditor();
+  });
+
+  safeOn('btn-wave-up', 'click', () => {
+    if (selectedWaveIdx <= 0) return;
+    const arr = devMap.customWaves;
+    [arr[selectedWaveIdx - 1], arr[selectedWaveIdx]] = [arr[selectedWaveIdx], arr[selectedWaveIdx - 1]];
+    selectedWaveIdx--;
+    renderWaveEditor();
+  });
+
+  safeOn('btn-wave-down', 'click', () => {
+    if (!devMap?.customWaves || selectedWaveIdx >= devMap.customWaves.length - 1) return;
+    const arr = devMap.customWaves;
+    [arr[selectedWaveIdx + 1], arr[selectedWaveIdx]] = [arr[selectedWaveIdx], arr[selectedWaveIdx + 1]];
+    selectedWaveIdx++;
+    renderWaveEditor();
+  });
+
+  safeOn('btn-wave-delete', 'click', () => {
+    const w = devMap?.customWaves?.[selectedWaveIdx];
+    if (!w) return;
+    if (!confirm(`Welle "${w.name}" wirklich löschen?`)) return;
+    devMap.customWaves.splice(selectedWaveIdx, 1);
+    selectedWaveIdx = Math.max(0, selectedWaveIdx - 1);
+    renderWaveEditor();
+    showToast('Welle gelöscht.');
+  });
+
+  safeOn('btn-units-enable-all', 'click', () => {
+    ensureDevMapLevelConfig();
+    devMap.allowedUnits = Object.keys(UNIT_DEFS);
+    renderUnitManager();
+  });
+
+  safeOn('btn-units-reset-default', 'click', () => {
+    const lvl = Number(document.getElementById('dev-level-select')?.value || 1);
+    devMap.allowedUnits = buildDefaultAllowedUnitsForLevel(lvl);
+    renderUnitManager();
+    showToast('Standard-Figuren für Level geladen.');
+  });
+
+
+  // =========================================================
+  // FÜNF KÖNIGREICHE + STORYSYSTEM + DIALOGEDITOR (ISOLIERT)
+  // =========================================================
+  const DLG_STORAGE_KEY = 'chess_defense_dialogs_v1';
+  const DLG_BACKUP_KEY = 'chess_defense_dialogs_backup_v1';
+
+  const KINGDOMS = {
+    ignis: {
+      id: 'ignis',
+      name: 'Ignis',
+      subtitle: 'Das Königreich der Flammen',
+      levels: [1, 2, 3, 4],
+      badgeBg: 'rgba(239, 68, 68, 0.22)',
+      badgeColor: '#fca5a5',
+      board: {
+        light: '#6b2c1f',
+        dark: '#231111',
+        pathLight: '#b45309',
+        pathDark: '#7c2d12',
+        obsLight: '#44403c',
+        obsDark: '#1c1917',
+        accent: 'rgba(249, 115, 22, 0.08)'
+      },
+      skins: {
+        pawn:   { name: 'Aschekrieger',             glyph: '♟', color: '#fdba74', aura: 'rgba(239,68,68,0.22)' },
+        knight: { name: 'Flammenreiter',            glyph: '♞', color: '#fb923c', aura: 'rgba(249,115,22,0.28)' },
+        bishop: { name: 'Feuermagier',              glyph: '♝', color: '#f87171', aura: 'rgba(220,38,38,0.28)' },
+        rook:   { name: 'Obsidianwächter',          glyph: '♜', color: '#e7e5e4', aura: 'rgba(185,28,28,0.32)' },
+        queen:  { name: 'Infernalische Kommandantin', glyph: '♛', color: '#fde047', aura: 'rgba(239,68,68,0.38)' },
+        king:   { name: 'Vulkanischer Kriegsherr',  glyph: '♚', color: '#ffedd5', aura: 'rgba(249,115,22,0.45)' }
+      }
+    },
+    nexus: {
+      id: 'nexus',
+      name: 'Nexus',
+      subtitle: 'Das Digitale Königreich',
+      levels: [5, 6, 7, 8],
+      badgeBg: 'rgba(6, 182, 212, 0.22)',
+      badgeColor: '#67e8f9',
+      board: {
+        light: '#cbd5e1',
+        dark: '#0f172a',
+        pathLight: '#0891b2',
+        pathDark: '#1e1b4b',
+        obsLight: '#475569',
+        obsDark: '#020617',
+        accent: 'rgba(56, 189, 248, 0.1)'
+      },
+      skins: {
+        pawn:   { name: 'Cyberdrohne',              glyph: '♟', color: '#22d3ee', aura: 'rgba(6,182,212,0.25)' },
+        knight: { name: 'Mechanische Kampfmaschine',glyph: '♞', color: '#a78bfa', aura: 'rgba(139,92,246,0.28)' },
+        bishop: { name: 'Hologramm-Einheit',        glyph: '♝', color: '#67e8f9', aura: 'rgba(34,211,238,0.28)' },
+        rook:   { name: 'Gepanzerter Roboter',      glyph: '♜', color: '#e2e8f0', aura: 'rgba(14,165,233,0.3)' },
+        queen:  { name: 'KI-Kommandantin',          glyph: '♛', color: '#f0abfc', aura: 'rgba(192,38,211,0.35)' },
+        king:   { name: 'Zentrale Kontrollmaschine',glyph: '♚', color: '#cffafe', aura: 'rgba(6,182,212,0.45)' }
+      }
+    },
+    verdant: {
+      id: 'verdant',
+      name: 'Verdant',
+      subtitle: 'Das Grüne Königreich',
+      levels: [9, 10, 11, 12],
+      badgeBg: 'rgba(34, 197, 94, 0.22)',
+      badgeColor: '#86efac',
+      board: {
+        light: '#d6c79c',
+        dark: '#1b4332',
+        pathLight: '#9c7a4c',
+        pathDark: '#5c4028',
+        obsLight: '#4d7c0f',
+        obsDark: '#14532d',
+        accent: 'rgba(74, 222, 128, 0.08)'
+      },
+      skins: {
+        pawn:   { name: 'Dornenkrieger',            glyph: '♟', color: '#86efac', aura: 'rgba(34,197,94,0.22)' },
+        knight: { name: 'Dschungelbestie',          glyph: '♞', color: '#bef264', aura: 'rgba(132,204,22,0.25)' },
+        bishop: { name: 'Naturmagier',              glyph: '♝', color: '#34d399', aura: 'rgba(16,185,129,0.28)' },
+        rook:   { name: 'Baumwächter',              glyph: '♜', color: '#d6d3d1', aura: 'rgba(21,128,61,0.3)' },
+        queen:  { name: 'Dschungelpriesterin',      glyph: '♛', color: '#a3e635', aura: 'rgba(34,197,94,0.35)' },
+        king:   { name: 'Antiker Naturherrscher',   glyph: '♚', color: '#dcfce7', aura: 'rgba(16,185,129,0.45)' }
+      }
+    },
+    frostheim: {
+      id: 'frostheim',
+      name: 'Frostheim',
+      subtitle: 'Das Ewige Eis',
+      levels: [13, 14, 15, 16],
+      badgeBg: 'rgba(147, 197, 253, 0.25)',
+      badgeColor: '#dbeafe',
+      board: {
+        light: '#e0f2fe',
+        dark: '#1e3a8a',
+        pathLight: '#bae6fd',
+        pathDark: '#3b82f6',
+        obsLight: '#cbd5e1',
+        obsDark: '#334155',
+        accent: 'rgba(255, 255, 255, 0.12)'
+      },
+      skins: {
+        pawn:   { name: 'Frostsoldat',              glyph: '♟', color: '#e0f2fe', aura: 'rgba(147,197,253,0.28)' },
+        knight: { name: 'Eisbestie',                glyph: '♞', color: '#bae6fd', aura: 'rgba(56,189,248,0.3)' },
+        bishop: { name: 'Eismagier',                glyph: '♝', color: '#7dd3fc', aura: 'rgba(14,165,233,0.3)' },
+        rook:   { name: 'Gletscherwächter',         glyph: '♜', color: '#f1f5f9', aura: 'rgba(96,165,250,0.32)' },
+        queen:  { name: 'Frosthexe',                glyph: '♛', color: '#c4b5fd', aura: 'rgba(56,189,248,0.38)' },
+        king:   { name: 'Eiskaiser',                glyph: '♚', color: '#ffffff', aura: 'rgba(186,230,253,0.5)' }
+      }
+    },
+    astralis: {
+      id: 'astralis',
+      name: 'Astralis',
+      subtitle: 'Das Himmlische Königreich',
+      levels: [17, 18, 19, 20],
+      badgeBg: 'rgba(168, 85, 247, 0.25)',
+      badgeColor: '#fde68a',
+      board: {
+        light: '#fef08a',
+        dark: '#2e1065',
+        pathLight: '#d8b4fe',
+        pathDark: '#4c1d95',
+        obsLight: '#6366f1',
+        obsDark: '#1e1b4b',
+        accent: 'rgba(250, 204, 21, 0.1)'
+      },
+      skins: {
+        pawn:   { name: 'Sternenwächter',           glyph: '♟', color: '#fde68a', aura: 'rgba(168,85,247,0.28)' },
+        knight: { name: 'Astralreiter',             glyph: '♞', color: '#f0abfc', aura: 'rgba(192,132,252,0.3)' },
+        bishop: { name: 'Kosmischer Magier',        glyph: '♝', color: '#c4b5fd', aura: 'rgba(139,92,246,0.32)' },
+        rook:   { name: 'Kristallwächter',          glyph: '♜', color: '#fef9c3', aura: 'rgba(124,58,237,0.35)' },
+        queen:  { name: 'Astralkommandantin',       glyph: '♛', color: '#fde047', aura: 'rgba(250,204,21,0.35)' },
+        king:   { name: 'Himmlischer Herrscher',    glyph: '♚', color: '#ffffff', aura: 'rgba(250,204,21,0.48)' }
+      }
+    }
+  };
+
+  function getKingdomForLevel(lvl) {
+    if (lvl <= 4) return KINGDOMS.ignis;
+    if (lvl <= 8) return KINGDOMS.nexus;
+    if (lvl <= 12) return KINGDOMS.verdant;
+    if (lvl <= 16) return KINGDOMS.frostheim;
+    return KINGDOMS.astralis;
+  }
+
+  function buildDefaultDialogData() {
+    return {
+      characters: [
+        { id: 'feldherr',       name: 'Feldherr',         portrait: '♔' },
+        { id: 'infernal_king',  name: 'Infernal King',    portrait: '♚' },
+        { id: 'nexus_prime',    name: 'Nexus Prime',      portrait: '🤖' },
+        { id: 'hueter_wald',    name: 'Hüter des Waldes', portrait: '🌿' },
+        { id: 'eiskaiser',      name: 'Eiskaiser',        portrait: '❄' },
+        { id: 'nullkoenig',     name: 'Nullkönig',        portrait: '♛' }
+      ],
+      dialogs: [
+        {
+          id: 'dlg-ignis-intro',
+          title: 'Die Schmieden von Ignis',
+          kingdom: 'ignis',
+          level: 1,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'feldherr', text: 'Die Schmieden von Ignis stehen in Flammen. Etwas übernimmt unsere ehemaligen Verbündeten.' },
+            { charId: 'infernal_king', text: 'Halte die Stellung, Feldherr! Unsere eigenen Aschekrieger gehorchen einer fremden Stimme.' }
+          ]
+        },
+        {
+          id: 'dlg-ignis-truth',
+          title: 'Erste Hinweise in Ignis',
+          kingdom: 'ignis',
+          level: 3,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'infernal_king', text: 'Du hast unsere Festungen erreicht. Doch du verstehst nicht, was hier geschehen ist.' },
+            { charId: 'feldherr', text: 'Dann erkläre mir, warum deine eigenen Soldaten gegen dich kämpfen.' },
+            { charId: 'infernal_king', text: 'Weil jemand unsere Gedanken kontrolliert. Und ich fürchte, Ignis ist erst der Anfang.' }
+          ]
+        },
+        {
+          id: 'dlg-nexus-enter',
+          title: 'Nexus Prime erwacht',
+          kingdom: 'nexus',
+          level: 5,
+          trigger: 'enter_kingdom',
+          enabled: true,
+          lines: [
+            { charId: 'nexus_prime', text: 'Warnung: Menschliche Präsenz erkannt. Die Bewohner von Nexus wurden als Bedrohung eingestuft.' },
+            { charId: 'feldherr', text: 'Die KI wurde manipuliert – genau dieselbe Signatur wie in Ignis.' }
+          ]
+        },
+        {
+          id: 'dlg-nexus-twist',
+          title: 'Spuren des Nullkönigs',
+          kingdom: 'nexus',
+          level: 8,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'nexus_prime', text: 'Fehler im Kernprotokoll. Eine fremde Direktive namens NULLKÖNIG überschreibt mein System.' },
+            { charId: 'feldherr', text: 'Nullkönig ... Dieser Name begegnet uns nicht zum letzten Mal.' }
+          ]
+        },
+        {
+          id: 'dlg-verdant-enter',
+          title: 'Die korrumpierte Natur',
+          kingdom: 'verdant',
+          level: 10,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'hueter_wald', text: 'Die uralten Tempel verdorren. Eine dunkle Macht zwingt selbst die Baumwächter in den Krieg.' },
+            { charId: 'feldherr', text: 'Ich werde den Ursprung dieser Seuche finden und beenden.' }
+          ]
+        },
+        {
+          id: 'dlg-frost-link',
+          title: 'Das ewige Eis',
+          kingdom: 'frostheim',
+          level: 15,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'eiskaiser', text: 'Die Zeit selbst erstarrt in Frostheim. Alle fünf Reiche fallen demselben Willen zum Opfer.' },
+            { charId: 'feldherr', text: 'Der Nullkönig will alle Königreiche zu einem einzigen kontrollierten Reich vereinen.' }
+          ]
+        },
+        {
+          id: 'dlg-astralis-prep',
+          title: 'Vor dem Finale',
+          kingdom: 'astralis',
+          level: 19,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'nullkoenig', text: 'Einst schützte ich das Gleichgewicht. Doch Freiheit bringt nur Chaos – Kontrolle bringt Frieden.' },
+            { charId: 'feldherr', text: 'Kein Königreich gehört dir! Wir werden Astralis befreien.' }
+          ]
+        },
+        {
+          id: 'dlg-astralis-finale',
+          title: 'Das letzte Urteil',
+          kingdom: 'astralis',
+          level: 20,
+          trigger: 'before_level',
+          enabled: true,
+          lines: [
+            { charId: 'nullkoenig', text: 'Tritt vor, Feldherr. Hier unter den verlöschenden Sternen endet euer Widerstand.' },
+            { charId: 'feldherr', text: 'Für Ignis, Nexus, Verdant, Frostheim und Astralis – Angriff!' }
+          ]
+        }
+      ]
+    };
+  }
+
+  function loadDialogData() {
+    const def = buildDefaultDialogData();
+    try {
+      const raw = localStorage.getItem(DLG_STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        characters: Array.isArray(parsed.characters) && parsed.characters.length > 0 ? parsed.characters : def.characters,
+        dialogs: Array.isArray(parsed.dialogs) ? parsed.dialogs : def.dialogs
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  let dialogData = loadDialogData();
+  let selectedDlgIdx = 0;
+  let dlgSubTab = 'dialogs';
+  let dlgPreviewMode = false;
+
+  function persistDialogData() {
+    try {
+      const prev = localStorage.getItem(DLG_STORAGE_KEY);
+      if (prev) localStorage.setItem(DLG_BACKUP_KEY, prev);
+      localStorage.setItem(DLG_STORAGE_KEY, JSON.stringify(dialogData));
+      syncDialogsToLocalization();
+    } catch {}
+  }
+
+  // Synchronisiert Dialogzeilen und Charakternamen in das bestehende Lokalisierungssystem
+  function syncDialogsToLocalization() {
+    if (typeof locData === 'undefined' || !Array.isArray(locData.entries)) return;
+    let changed = false;
+    dialogData.characters.forEach(ch => {
+      const key = `char.${ch.id}.name`;
+      const existing = locData.entries.find(e => e.key === key);
+      if (!existing) {
+        locData.entries.push({ key, cat: 'Dialoge', de: ch.name, tr: {} });
+        changed = true;
+      } else if (existing.de !== ch.name) {
+        existing.de = ch.name;
+        changed = true;
+      }
+    });
+    dialogData.dialogs.forEach(d => {
+      (d.lines || []).forEach((ln, idx) => {
+        const key = `dlg.${d.id}.l${idx + 1}`;
+        const existing = locData.entries.find(e => e.key === key);
+        if (!existing) {
+          locData.entries.push({ key, cat: 'Dialoge', de: ln.text || '', tr: {} });
+          changed = true;
+        }
+      });
+    });
+    if (changed && typeof persistLocData === 'function') persistLocData();
+  }
+
+  function findCharById(charId) {
+    return dialogData.characters.find(c => c.id === charId) || { id: 'unknown', name: charId || 'Unbekannt', portrait: '♔' };
+  }
+
+  function playCustomDialog(dlgObj, isPreview = false) {
+    if (!dlgObj || !Array.isArray(dlgObj.lines) || dlgObj.lines.length === 0) return;
+    dlgPreviewMode = isPreview;
+    dlgLevel = isPreview ? null : dlgObj.id;
+    dlgQueue = dlgObj.lines.map((ln, idx) => {
+      const ch = findCharById(ln.charId);
+      const locName = (typeof t === 'function') ? t(`char.${ch.id}.name`, ch.name) : ch.name;
+      const locText = (typeof t === 'function') ? t(`dlg.${dlgObj.id}.l${idx + 1}`, ln.text) : ln.text;
+      return {
+        name: locName || ch.name,
+        portrait: ln.portrait || ch.portrait || '♔',
+        text: locText || ln.text || ''
+      };
+    });
+    const banner = document.getElementById('dlg-unlock');
+    if (banner) {
+      if (isPreview) {
+        banner.style.display = 'block';
+        banner.textContent = `Vorschau: ${dlgObj.title || dlgObj.id} (kein Einfluss auf Spielfortschritt)`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    showNextDialogLine();
+    document.getElementById('modal-dialog').classList.add('active');
+  }
+
+  // Überschreibt openDialog so, dass der Dialogeditor die Quelle ist
+  const _origOpenDialog = openDialog;
+  openDialog = function(lvl) {
+    const k = getKingdomForLevel(lvl);
+    const match = dialogData.dialogs.find(d => {
+      if (d.enabled === false) return false;
+      if (save.seenDialogs.includes(d.id)) return false;
+      if (d.trigger === 'before_level' && Number(d.level) === lvl) return true;
+      if (d.trigger === 'enter_kingdom' && d.kingdom === k.id && Number(d.level) === lvl) return true;
+      return false;
+    });
+    if (match) {
+      playCustomDialog(match, false);
+      return;
+    }
+    _origOpenDialog(lvl);
+  };
+
+  const _origCloseDialog = closeDialog;
+  closeDialog = function() {
+    document.getElementById('modal-dialog').classList.remove('active');
+    if (dlgPreviewMode) {
+      dlgPreviewMode = false;
+      dlgLevel = null;
+      return;
+    }
+    if (dlgLevel !== null && !save.seenDialogs.includes(dlgLevel)) {
+      save.seenDialogs.push(dlgLevel);
+      persist();
+    }
+    renderShop();
+  };
+
+  // ---------------- Dialogeditor UI ----------------
+  function populateDlgLevelFilter() {
+    const sel = document.getElementById('dlg-filter-level');
+    if (!sel || sel.options.length > 1) return;
+    for (let i = 1; i <= 20; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `Level ${i}`;
+      sel.appendChild(opt);
+    }
+  }
+
+  function renderDialogEditor() {
+    populateDlgLevelFilter();
+    const isDlg = dlgSubTab === 'dialogs';
+    document.getElementById('btn-dlg-sub-dialogs')?.classList.toggle('active', isDlg);
+    document.getElementById('btn-dlg-sub-chars')?.classList.toggle('active', !isDlg);
+    document.getElementById('dlg-sidebar-dialogs').style.display = isDlg ? 'block' : 'none';
+    document.getElementById('dlg-sidebar-chars').style.display = isDlg ? 'none' : 'block';
+    document.getElementById('dlg-main-dialogs').style.display = isDlg ? 'flex' : 'none';
+    document.getElementById('dlg-main-chars').style.display = isDlg ? 'none' : 'flex';
+
+    if (!isDlg) {
+      renderCharacterManager();
+      return;
+    }
+
+    const q = (document.getElementById('dlg-search')?.value || '').trim().toLowerCase();
+    const fk = document.getElementById('dlg-filter-kingdom')?.value || 'ALL';
+    const fl = document.getElementById('dlg-filter-level')?.value || 'ALL';
+
+    const listBox = document.getElementById('dlg-list-container');
+    if (!listBox) return;
+    listBox.innerHTML = '';
+
+    const filtered = dialogData.dialogs.map((d, i) => ({ d, i })).filter(({ d }) => {
+      if (fk !== 'ALL' && d.kingdom !== fk) return false;
+      if (fl !== 'ALL' && String(d.level) !== fl) return false;
+      if (q) {
+        const hay = `${d.id} ${d.title} ${d.kingdom} ${(d.lines || []).map(l => l.text).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    filtered.forEach(({ d, i }) => {
+      const k = KINGDOMS[d.kingdom] || KINGDOMS.ignis;
+      const item = document.createElement('div');
+      item.className = 'dlg-list-item' + (i === selectedDlgIdx ? ' active' : '') + (d.enabled === false ? ' disabled' : '');
+      item.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <strong>${d.title || d.id}</strong>
+          <span class="kingdom-pill" style="background:${k.badgeBg};color:${k.badgeColor};">${k.name}</span>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);">
+          Lvl ${d.level} • ${(d.lines || []).length} Zeilen • ${d.enabled === false ? 'Aus' : 'Aktiv'}
+        </div>
+      `;
+      item.addEventListener('click', () => {
+        selectedDlgIdx = i;
+        renderDialogEditor();
+      });
+      listBox.appendChild(item);
+    });
+
+    const form = document.getElementById('dlg-editor-form');
+    const empty = document.getElementById('dlg-editor-empty');
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) {
+      if (form) form.style.display = 'none';
+      if (empty) empty.style.display = 'block';
+      return;
+    }
+    if (form) form.style.display = 'block';
+    if (empty) empty.style.display = 'none';
+
+    document.getElementById('dlg-input-id').value = dlg.id || '';
+    document.getElementById('dlg-input-title').value = dlg.title || '';
+    document.getElementById('dlg-input-kingdom').value = dlg.kingdom || 'ignis';
+    document.getElementById('dlg-input-level').value = dlg.level || 1;
+    document.getElementById('dlg-input-trigger').value = dlg.trigger || 'before_level';
+    const tBtn = document.getElementById('btn-dlg-toggle-active');
+    if (tBtn) tBtn.textContent = dlg.enabled === false ? 'Aktivieren' : 'Deaktivieren';
+
+    const linesBox = document.getElementById('dlg-lines-container');
+    linesBox.innerHTML = '';
+    (dlg.lines || []).forEach((ln, li) => {
+      const card = document.createElement('div');
+      card.className = 'dlg-line-card';
+
+      const top = document.createElement('div');
+      top.className = 'dlg-line-top';
+
+      const charSel = document.createElement('select');
+      dialogData.characters.forEach(ch => {
+        const opt = document.createElement('option');
+        opt.value = ch.id;
+        opt.textContent = `${ch.portrait} ${ch.name}`;
+        if (ln.charId === ch.id) opt.selected = true;
+        charSel.appendChild(opt);
+      });
+      charSel.addEventListener('change', () => { ln.charId = charSel.value; });
+
+      const portIn = document.createElement('input');
+      portIn.type = 'text';
+      portIn.maxLength = 4;
+      portIn.placeholder = 'Porträt';
+      portIn.value = ln.portrait || '';
+      portIn.addEventListener('input', () => { ln.portrait = portIn.value; });
+
+      const acts = document.createElement('div');
+      acts.style.display = 'flex'; acts.style.gap = '4px';
+
+      const upBtn = document.createElement('button');
+      upBtn.className = 'btn-sm'; upBtn.textContent = '↑';
+      upBtn.addEventListener('click', () => {
+        if (li <= 0) return;
+        [dlg.lines[li - 1], dlg.lines[li]] = [dlg.lines[li], dlg.lines[li - 1]];
+        renderDialogEditor();
+      });
+
+      const dnBtn = document.createElement('button');
+      dnBtn.className = 'btn-sm'; dnBtn.textContent = '↓';
+      dnBtn.addEventListener('click', () => {
+        if (li >= dlg.lines.length - 1) return;
+        [dlg.lines[li + 1], dlg.lines[li]] = [dlg.lines[li], dlg.lines[li + 1]];
+        renderDialogEditor();
+      });
+
+      const dupBtn = document.createElement('button');
+      dupBtn.className = 'btn-sm'; dupBtn.textContent = '⧉';
+      dupBtn.title = 'Zeile duplizieren';
+      dupBtn.addEventListener('click', () => {
+        dlg.lines.splice(li + 1, 0, JSON.parse(JSON.stringify(ln)));
+        renderDialogEditor();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-sm btn-danger'; delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        dlg.lines.splice(li, 1);
+        renderDialogEditor();
+      });
+
+      acts.append(upBtn, dnBtn, dupBtn, delBtn);
+      top.append(charSel, portIn, acts);
+
+      const txt = document.createElement('textarea');
+      txt.rows = 2;
+      txt.style.width = '100%';
+      txt.value = ln.text || '';
+      txt.placeholder = 'Dialogtext...';
+      txt.addEventListener('input', () => { ln.text = txt.value; });
+
+      card.append(top, txt);
+      linesBox.appendChild(card);
+    });
+  }
+
+  function renderCharacterManager() {
+    const box = document.getElementById('char-list-container');
+    if (!box) return;
+    box.innerHTML = '';
+    dialogData.characters.forEach(ch => {
+      const usedCount = dialogData.dialogs.reduce((acc, d) => acc + (d.lines || []).filter(l => l.charId === ch.id).length, 0);
+      const card = document.createElement('div');
+      card.className = 'dlg-char-card';
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:28px;">${ch.portrait}</span>
+          <div>
+            <strong>${ch.name}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">ID: ${ch.id} • genutzt in ${usedCount} Zeilen</div>
+          </div>
+        </div>
+      `;
+      const acts = document.createElement('div');
+      acts.style.display = 'flex'; acts.style.gap = '6px';
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'btn-sm'; editBtn.textContent = 'Bearbeiten';
+      editBtn.addEventListener('click', () => {
+        const nextName = prompt('Neuer Name:', ch.name);
+        if (nextName && nextName.trim()) ch.name = nextName.trim();
+        const nextPort = prompt('Neues Porträt (Emoji):', ch.portrait);
+        if (nextPort && nextPort.trim()) ch.portrait = nextPort.trim();
+        renderCharacterManager();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn-sm btn-danger'; delBtn.textContent = 'Löschen';
+      delBtn.disabled = usedCount > 0;
+      delBtn.title = usedCount > 0 ? 'Wird noch in Dialogen verwendet' : 'Löschen';
+      delBtn.addEventListener('click', () => {
+        if (!confirm(`Charakter "${ch.name}" löschen?`)) return;
+        dialogData.characters = dialogData.characters.filter(x => x.id !== ch.id);
+        renderCharacterManager();
+      });
+
+      acts.append(editBtn, delBtn);
+      card.appendChild(acts);
+      box.appendChild(card);
+    });
+  }
+
+  // Wire Dialogeditor Buttons
+  safeOn('btn-dev-tab-dlg', 'click', () => switchDevTab('dlg'));
+  safeOn('btn-dlg-sub-dialogs', 'click', () => { dlgSubTab = 'dialogs'; renderDialogEditor(); });
+  safeOn('btn-dlg-sub-chars', 'click', () => { dlgSubTab = 'chars'; renderDialogEditor(); });
+  safeOn('dlg-search', 'input', renderDialogEditor);
+  safeOn('dlg-filter-kingdom', 'change', renderDialogEditor);
+  safeOn('dlg-filter-level', 'change', renderDialogEditor);
+
+  safeOn('dlg-input-id', 'input', (e) => { if (dialogData.dialogs[selectedDlgIdx]) dialogData.dialogs[selectedDlgIdx].id = e.target.value.trim(); });
+  safeOn('dlg-input-title', 'input', (e) => { if (dialogData.dialogs[selectedDlgIdx]) dialogData.dialogs[selectedDlgIdx].title = e.target.value; });
+  safeOn('dlg-input-kingdom', 'change', (e) => { if (dialogData.dialogs[selectedDlgIdx]) dialogData.dialogs[selectedDlgIdx].kingdom = e.target.value; renderDialogEditor(); });
+  safeOn('dlg-input-level', 'change', (e) => { if (dialogData.dialogs[selectedDlgIdx]) dialogData.dialogs[selectedDlgIdx].level = Math.max(1, Math.min(20, Number(e.target.value) || 1)); renderDialogEditor(); });
+  safeOn('dlg-input-trigger', 'change', (e) => { if (dialogData.dialogs[selectedDlgIdx]) dialogData.dialogs[selectedDlgIdx].trigger = e.target.value; });
+
+  safeOn('btn-dlg-create', 'click', () => {
+    const firstChar = dialogData.characters[0]?.id || 'feldherr';
+    dialogData.dialogs.push({
+      id: 'dlg-' + Date.now(),
+      title: 'Neuer Dialog',
+      kingdom: 'ignis',
+      level: 1,
+      trigger: 'before_level',
+      enabled: true,
+      lines: [{ charId: firstChar, text: 'Neuer Dialogtext...' }]
+    });
+    selectedDlgIdx = dialogData.dialogs.length - 1;
+    renderDialogEditor();
+  });
+
+  safeOn('btn-dlg-add-line', 'click', () => {
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) return;
+    dlg.lines = dlg.lines || [];
+    dlg.lines.push({ charId: dialogData.characters[0]?.id || 'feldherr', text: '' });
+    renderDialogEditor();
+  });
+
+  safeOn('btn-dlg-preview', 'click', () => {
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) return;
+    playCustomDialog(dlg, true);
+  });
+
+  safeOn('btn-dlg-dup', 'click', () => {
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) return;
+    const copy = JSON.parse(JSON.stringify(dlg));
+    copy.id = dlg.id + '-copy-' + Math.floor(Math.random() * 1000);
+    copy.title = (dlg.title || 'Dialog') + ' (Kopie)';
+    dialogData.dialogs.splice(selectedDlgIdx + 1, 0, copy);
+    selectedDlgIdx++;
+    renderDialogEditor();
+    showToast('Dialog dupliziert.');
+  });
+
+  safeOn('btn-dlg-toggle-active', 'click', () => {
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) return;
+    dlg.enabled = dlg.enabled === false ? true : false;
+    renderDialogEditor();
+  });
+
+  safeOn('btn-dlg-delete', 'click', () => {
+    const dlg = dialogData.dialogs[selectedDlgIdx];
+    if (!dlg) return;
+    if (!confirm(`Dialog "${dlg.title}" wirklich löschen?`)) return;
+    dialogData.dialogs.splice(selectedDlgIdx, 1);
+    selectedDlgIdx = Math.max(0, selectedDlgIdx - 1);
+    renderDialogEditor();
+    showToast('Dialog gelöscht.');
+  });
+
+  safeOn('btn-dlg-save-all', 'click', () => {
+    persistDialogData();
+    showToast('Dialoge & Lokalisierungsschlüssel gespeichert.');
+  });
+
+  safeOn('btn-dlg-export', 'click', () => {
+    document.getElementById('dlg-json-io').value = JSON.stringify(dialogData, null, 2);
+    showToast('Dialoge als JSON exportiert.');
+  });
+
+  safeOn('btn-dlg-import', 'click', () => {
+    try {
+      const parsed = JSON.parse(document.getElementById('dlg-json-io').value);
+      if (!parsed || !Array.isArray(parsed.characters) || !Array.isArray(parsed.dialogs)) {
+        showToast('Ungültiges Dialog-JSON.');
+        return;
+      }
+      dialogData = parsed;
+      selectedDlgIdx = 0;
+      persistDialogData();
+      renderDialogEditor();
+      showToast('Dialoge importiert & gespeichert.');
+    } catch {
+      showToast('Fehler beim Lesen des JSON.');
+    }
+  });
+
+  safeOn('btn-char-add', 'click', () => {
+    const name = (document.getElementById('char-new-name').value || '').trim();
+    const portrait = (document.getElementById('char-new-portrait').value || '').trim() || '♔';
+    if (!name) { showToast('Bitte Charakternamen eingeben.'); return; }
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    if (dialogData.characters.some(c => c.id === id)) { showToast('Charakter-ID existiert bereits.'); return; }
+    dialogData.characters.push({ id, name, portrait });
+    document.getElementById('char-new-name').value = '';
+    document.getElementById('char-new-portrait').value = '';
+    renderCharacterManager();
+    showToast(`Charakter "${name}" erstellt.`);
+  });
+
+  safeOn('btn-char-save-all', 'click', () => {
+    persistDialogData();
+    showToast('Charaktere gespeichert.');
+  });
+
+  // Init
+  applyTheme();
+  applyLocalizationToDOM();
+  updateMenuButtons();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
